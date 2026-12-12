@@ -82,8 +82,12 @@ try {
       await page.locator('#pause-overlay').waitFor({ state: 'hidden' });
     });
   }
+} catch (fatal) {
+  console.error('FATAL browser QA error:', fatal);
+  failures++;
 } finally {
-  await browser?.close();
+  await browser?.close().catch(error => console.warn('Browser shutdown:', error.message));
   server.kill('SIGTERM');
 }
-if (failures) process.exitCode = 1;
+// npm preview can leave a child process holding stdout open; exit after all screenshots have been saved.
+process.exit(failures ? 1 : 0);
