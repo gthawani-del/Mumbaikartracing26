@@ -1,7 +1,5 @@
 name: Mumbai Kart Racer QA
 on:
-  push:
-    branches: ['qa/**']
   pull_request:
     branches: [main]
   workflow_dispatch:
