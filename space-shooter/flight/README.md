@@ -30,21 +30,39 @@ only. No collision response, weapons, audio, AI or missions. The world is
 finite. Side switches are decorative. Wide displays stretch the panel.
 Startup texture generation and software rendering need profiling on devices.
 
+## Stage 2.1 visual pass
+
+Cable bundles, clamps, switch stems and fasteners are drawn once on the
+fascia. Highlights on curved dial covers and reflected instruments are
+Canvas approximations. They respond to the projected sun and steering.
+The canopy shader adds fine surface grain and edge highlights. Vibration
+increases with boost. Rocks combine radial normals with triangle normals
+and use correlated surface displacement and noise for weathered relief.
+
+## Local benchmark
+
+In landscape press B or tap the top center annunciator strip with the
+overlay hidden. This resets flight and runs at full internal scale (up to
+1920 x 1080) for ten seconds. Leave the controls idle and the tab active.
+The overlay reports renderer when available, frame intervals and mean
+FPS. The ongoing live reading resumes adaptive resolution after the test.
+Results stay local. Use backtick or tap the strip to hide the overlay.
+
 ## QA
 
-Source 19247 bytes, minified HTML 16912, gzip -9 7554, Brotli 6717.
+Source 25589 bytes, minified HTML 21781, gzip -9 9539, Brotli 8469.
 These are single-file body sizes from Node zlib, excluding HTTP headers.
 No external runtime files. Recording and screenshots are review media.
 
-Headless Linux Chromium 133.0.6943.0 SwiftShader at 1280 x 720. First
-100 requestAnimationFrame intervals after navigation averaged 8.49 FPS
-through adaptive widths 1280, 1088, 896 and 704. A subsequent overlay
-sample at 704 x 396 showed 15.5 FPS. No GL error at sample end.
-JS heap sample 5596801 bytes excluding graphics and native allocations.
-Three GL draws plus the Canvas overlay per frame after startup.
 Automated source tests exercised yaw, pitch, bank, throttle increase,
 boost, pause, reset, emulated touch steering and blur cleanup. Physical
 Android, iOS Safari and hardware GPU performance remain unverified.
 
-Capture used 144 browser-rendered frames with simulated key presses at
+Capture used 192 browser-rendered frames with simulated key presses at
 fixed 1/24 s intervals. Playback timing is independent of live performance.
+
+Chromium 133.0.6943.0 headless Linux selected ANGLE Vulkan SwiftShader
+automatically. Full-scale 1280 × 720 benchmark averaged 9.7 FPS across
+97 animation frame intervals. No GL error at sample end. JS heap reading
+8525957 bytes excludes graphics and native memory. The previous adaptive
+run is not directly comparable to this fixed-resolution test.
