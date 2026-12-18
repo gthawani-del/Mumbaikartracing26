@@ -1,0 +1,36 @@
+from playwright.sync_api import sync_playwright
+import os
+with sync_playwright() as pw:
+ b=pw.chromium.launch(executable_path=os.environ.get('CHROMIUM'),args=['--no-sandbox','--enable-unsafe-swiftshader','--use-angle=swiftshader'])
+ p=b.new_page(viewport=dict(width=1280,height=720),has_touch=True)
+ p.on('pageerror',lambda e:print(e,flush=True))
+ p.add_init_script('window.requestAnimationFrame=f=>window.frame=f')
+ p.goto('file://'+os.path.dirname(os.path.abspath(__file__))+'/index.html',timeout=120000)
+ p.keyboard.press('Enter')
+ p.keyboard.down('t');p.keyboard.down('Space')
+ print(p.evaluate("""()=>{let out=[];for(let i=0;i<1200&&state==='active';i++){advance(.1);if(i%30===0)out.push([t,wave,points,hull,shield,charge,selected?.range].map(Math.round))}return [out,state,points,ctx.state]}"""),flush=True)
+ assert p.evaluate("state==='lost' && ctx.state==='running'")
+ p.keyboard.up('t');p.keyboard.press('r');p.keyboard.down('t')
+ print(p.evaluate("""()=>{let low=100,hold=true;for(let i=0;i<1200&&state==='active';i++){
+ if(charge<10)hold=false;if(charge>64)hold=true;
+ keys.Space=hold&&locked(selected);advance(.1);low=Math.min(low,hull)
+ }return [state,t,points,hull,shield,low,selected?.range,charge]}"""),flush=True)
+ assert p.evaluate("state==='won' && wave===3 && hull>0")
+ p.keyboard.up('t');p.keyboard.up('Space');p.keyboard.press('r')
+ print(p.evaluate("""()=>{for(let i=0;i<1600&&state==='active';i++)advance(.1);return [state,t,points,hull]}"""),flush=True)
+ assert p.evaluate("state==='lost' && hull===0")
+ p.touchscreen.tap(640,480)
+ print(p.evaluate('()=>[state,wave,points,hull,shield,charge]'))
+ p.keyboard.press('p');assert p.evaluate('paused');p.keyboard.press('p')
+ p.evaluate("frame(10);frame(100)")
+ assert p.evaluate('!paused&&gl.getError()===0&&t>0')
+ c=p.context.new_cdp_session(p)
+ def touch(mode,points):
+  c.send('Input.dispatchTouchEvent',dict(type='touch'+mode,touchPoints=[dict(x=x,y=y,id=i) for i,(x,y) in enumerate(points)]))
+ touch('Start',[(83,415)]);touch('Start',[(83,415),(1170,393)])
+ print('touch',p.evaluate('()=>{advance(.2);return [track,fire,points]}'))
+ assert p.evaluate('track&&fire&&points>0')
+ touch('End',[])
+ p.evaluate('window.dispatchEvent(new Event("blur"))')
+ assert p.evaluate('paused&&pointers.size===0')
+ print('blur OK')
