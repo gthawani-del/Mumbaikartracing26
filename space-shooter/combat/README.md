@@ -1,6 +1,6 @@
 # Periapsis • Relay Nine
 
-Stage 3 standalone combat scenario. The earlier exterior and flight previews
+Stage 4 standalone combat scenario. The earlier exterior and flight previews
 remain separate. Open index.html locally in a landscape WebGL 2 browser.
 No runtime network access, dependencies or external media are needed.
 Run node build.cjs with Terser 5 providing minify_sync to produce Relay-Nine.html.
@@ -27,7 +27,7 @@ the wave number. Hull damage persists. After 3 waves restart for a new score.
 | Pause | P or Escape | Pause, tap to resume |
 | Mute | M | Mute |
 | Restart | R | Tap after mission ends |
-| Diagnostics | Backtick | Keyboard only |
+| Diagnostics | Backtick | Tap top center strip |
 
 ## Implementation and limits
 
@@ -51,15 +51,9 @@ two simultaneous touch inputs and focus loss. The burst test drove the
 input state using charge and lock telemetry. Its score was 3120 with
 28.09 hull remaining. This is a scripted scenario, not human playtesting.
 
-Source 39464 bytes, minified standalone 32448, gzip 14057, Brotli 12482.
-Compressed body sizes exclude HTTP headers. Video and screenshots are
-review media only. Physical mobile and desktop GPU validation pending.
-
-Live production HTML in headless Chromium 133.0.6943.0 / SwiftShader,
-1280 x 720 viewport, tracking and continuous fire. 100 animation frame
-intervals averaged 2.95 FPS as the WebGL buffer scaled from 1280 to 704
-pixels wide. A later 704 x 396 sample showed 4 FPS and six GL draws.
-GL error code 0. Sampled JS heap 2720104 bytes excludes native and GPU
-allocations. This falls short of the frame rate targets in this sandbox.
-Profiling is needed before release. The gameplay clip uses a separate
-fixed simulation clock and offline rendering of the game's audio.
+Run python compare.py Relay-Nine.html for the warmed benchmark. For the
+baseline, build the Stage 3 index.html from 5eb7d12 with the same Terser
+version in a separate directory. Use python mobile.py chrome and python
+mobile.py webkit for landscape emulation with Playwright. Set CHROMIUM
+to a compatible executable or use Playwright's installed browser.
+See [Stage-4-QA.md](Stage-4-QA.md) for methods, results and open issues.
