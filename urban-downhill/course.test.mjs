@@ -1,0 +1,10 @@
+import {test} from 'node:test';import assert from 'node:assert/strict';import {newRace,tick,bot,state,LENGTH,center,START,END,terrain} from './course.js';
+let run=(r,n,fn)=>{for(let i=0;i<n;i++)tick(r,fn(r));return r};
+test('30m route length',()=>assert.ok(Math.abs(LENGTH-30)<.2));
+test('gravity accelerates',()=>{let r=newRace();r.phase='racing';run(r,180,()=>({}));assert.ok(r.b.v>1&&r.b.z<START)});
+test('braking',()=>{let r=newRace();r.phase='racing';r.b.v=6;run(r,60,()=>({brake:1}));assert.ok(r.b.v<4.5)});
+test('steering user input',()=>{let r=newRace();r.phase='racing';r.b.v=4;let control=newRace();control.phase='racing';control.b.v=4;run(control,30,()=>({}));run(r,30,()=>({steer:.5}));assert.ok(r.b.x>control.b.x+.01)});
+test('scan clearance collision',()=>{let r=newRace();r.phase='racing';r.b.x=center(START)+3;tick(r,{});assert.equal(r.phase,'crashed')});
+test('jump and landing',()=>{let r=newRace();r.phase='racing';r.b.v=3;tick(r,{jump:true});assert.ok(r.b.airborne);run(r,200,()=>({}));assert.ok(!r.b.airborne&&r.air>0)});
+test('pause',()=>{let r=newRace();r.phase='paused';tick(r,{throttle:true});assert.equal(r.time,0)});
+test('finish and deterministic replay',()=>{let a=newRace(),b=newRace();a.phase=b.phase='racing';run(a,2400,bot);run(b,2400,bot);assert.equal(a.phase,'finished');assert.equal(a.checkpoint,3);assert.equal(a.crashes,0);assert.deepEqual(state(a),state(b));console.log('FINAL',state(a))});
