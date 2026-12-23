@@ -19,3 +19,25 @@
 @media(max-width:1200px){.keyboard-guide{display:none}}
 @media(pointer:coarse){.utility-button{width:48px;height:48px}}
 @media(max-width:600px) and (orientation:portrait){.hud-detail{top:max(122px,calc(env(safe-area-inset-top) + 120px))}}
+
+/* Reusable tactile control inventory: visual feedback, independent thumb input,
+   handedness, and safe-area-aware mobile layout. */
+.play-page{--control-tint:color-mix(in srgb,var(--accent) 56%,#bde8f5)}
+#thumbpad{border:1px solid #c8e0ee80;background:radial-gradient(circle at 50% 50%,#0a1725e8 0 38%,#354859c7 39% 41%,#0d1b27e6 42% 65%,#56738173 66% 67%,#132730ec 68%);box-shadow:0 0 0 5px #07131999,inset 0 9px 26px #0006,0 11px 20px #0007}
+#thumbpad.held{border-color:var(--control-tint);box-shadow:0 0 0 4px #07131999,0 0 22px color-mix(in srgb,var(--accent) 25%,transparent)}
+.stick{border:1px solid #d5e8f08c;background:radial-gradient(circle at 35% 30%,#536d7b,#1a2b36 75%);box-shadow:0 6px 14px #000a,inset 0 0 0 5px #1727336e}
+#thumbpad.held .stick{background:radial-gradient(circle at 35% 30%,var(--control-tint),#43606b);border-color:var(--accent)}
+.game-key{border:1px solid #8eacbf96;background:linear-gradient(145deg,#2a4153e8,#0d1c29ee);box-shadow:0 6px 0 #06121de6,0 0 0 3px #06121d55}
+.game-key.throttle{border:1px solid var(--accent);background:linear-gradient(145deg,color-mix(in srgb,var(--accent) 65%,#152c37),color-mix(in srgb,var(--accent) 15%,#10212a));width:86px;height:86px}
+.game-key.held{background:var(--accent);color:#101b23}
+.game-key .button-mark{font-size:25px;font-weight:800}.game-key strong{font-size:11px;letter-spacing:.015em}
+.control-settings{display:grid;gap:5px;margin:12px 0;text-align:left;font-size:12px;color:#c6d7dd}
+.control-settings label{display:flex;align-items:center;gap:8px;justify-content:space-between;min-height:32px}
+.control-settings input{accent-color:var(--accent);width:20px;height:20px;order:2}.control-settings select{background:#0c1720;border:1px solid #3d5664;color:inherit;border-radius:6px;font:inherit;padding:7px}
+.left-handed #control-dock{flex-direction:row-reverse}.left-handed #action-buttons{flex-direction:row-reverse}
+@media(pointer:fine){.play-page #control-dock{opacity:.78}.play-page #control-dock:hover,.play-page #control-dock:focus-within{opacity:1}}
+@media(pointer:coarse){#control-dock{gap:10px}.game-key{min-width:62px;width:70px;height:70px}.game-key.throttle{width:82px;height:82px}}
+@media(max-width:600px) and (orientation:portrait){#world{bottom:192px}#control-dock{bottom:max(20px,calc(env(safe-area-inset-bottom) + 12px));left:14px;right:14px;gap:6px}#action-buttons{max-width:218px;gap:8px;align-items:center;justify-content:flex-end}.game-key{width:60px;height:60px;min-width:60px}.game-key.throttle{width:66px;height:66px}.left-control{flex:none}#thumbpad{width:114px;height:114px}.left-handed #action-buttons{justify-content:flex-end}.hud-detail{top:max(122px,calc(env(safe-area-inset-top) + 120px));width:calc(100% - 50px)}.game-title{flex:1}.game-title h1{overflow:hidden;text-overflow:ellipsis}}
+@media(max-height:500px) and (orientation:landscape){#thumbpad{width:100px;height:100px}.game-key,.game-key.throttle{width:60px;height:60px;min-width:60px}.game-key .button-mark{font-size:20px}.control-settings{margin:6px 0;gap:2px}.control-settings label{min-height:25px}.modal-card .how-to{padding:5px 8px;margin:6px 0}.modal-card p:not(.kicker){margin-bottom:6px}}
+
+.control-settings input[type=range]{width:130px;height:32px;touch-action:pan-x}.control-settings input[type=checkbox]{width:20px;height:20px}

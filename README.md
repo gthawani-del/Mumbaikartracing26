@@ -53,3 +53,16 @@ Browser smoke QA passed in Chromium with software WebGL: circuit and assets load
 ## Arcade 3D collection
 
 Open `/arcade/` for 20 game routes: 17 original procedural arcade prototypes and three existing racing experiences, plus two preserved local ports. Shared controls, scoring, audio and responsive browser runtime are in `arcade/`. See [arcade release evidence](docs/arcade-release.md) and [port audit](docs/arcade-port-audit.md).
+
+### Arcade rendering candidate V2
+
+The 17 shared-runtime games have a reusable original rendering and touch-control inventory. The detailed visual slices are Apex Formula, Afterburn, Storm Runner, Iron District and Tenpin Studio; other procedural games inherit the shared renderer and controls. Existing native racing routes and standalone ports are unchanged.
+
+- Balanced: physically based materials, reflected procedural sky, full-detail hero geometry.
+- Performance: reduced internal pixel ratio and selected geometry detail; software WebGL automatically selects this tier. It deliberately trades quality for responsiveness.
+- Pause settings: handedness and analog sensitivity are persisted; changing graphics tier restarts the game.
+- The new throttle can be held simultaneously with steering or boost; pointer release/cancel/focus loss clears held input.
+
+No external assets or paid rendering services are required. This is realism-oriented game art, not a claim of photographic-quality reconstruction.
+
+CPU-only browser QA uses Chromium with ANGLE/SwiftShader and a separate, optional Playwright/FFmpeg harness at `scripts/arcade-render-benchmark.cjs`. Store static Vite builds under `QA_ROOT/baseline` and `QA_ROOT/final`, make Playwright available on Node's resolution path, set `CHROMIUM_EXECUTABLE`, then run `QA_ROOT=/path/to/qa node scripts/arcade-render-benchmark.cjs final bench`. The same harness supports `video`, `mobile`, and `smoke`; optionally set `GAMES`, `PORTRAIT=1`, or `QUALITY=balanced`. Videos are recordings of actual browser display frames, not pre-rendered cinematics. Software-rendered CPU measurements do not predict handset GPU performance.

@@ -25,17 +25,17 @@ export const families=['Racing','Aerial','Marine','Arena','Arcade'];
 export const gameById=id=>catalog.find(g=>g.id===id);
 export const gameHref=game=>game.route || '/arcade/play.html?game='+encodeURIComponent(game.id);
 export const profiles={
- bike:{axis:'Steer / accelerate',action:'Pulse',boost:'Boost',brake:'Brake'},
- race:{axis:'Steer / accelerate',boost:'Boost',brake:'Brake'},
+ bike:{axis:'Steer / accelerate',throttle:'Throttle',action:'Pulse',boost:'Boost',brake:'Brake'},
+ race:{axis:'Steer / accelerate',throttle:'Throttle',boost:'Boost',brake:'Brake'},
  flight:{axis:'Pilot',action:'Fire',boost:'Boost',brake:'Brake'},
  drone:{axis:'Navigate',boost:'Boost',brake:'Brake'},
  rescue:{axis:'Pilot',action:'Rescue',boost:'Boost',brake:'Brake'},
- water:{axis:'Steer / accelerate',boost:'Boost',brake:'Brake'},
+ water:{axis:'Steer / accelerate',throttle:'Throttle',boost:'Boost',brake:'Brake'},
  sub:{axis:'Steer / dive',action:'Scan'},
  surf:{axis:'Steer / pump',action:'Trick',brake:'Slow'},
  arena:{axis:'Move / steer',action:'Fire',boost:'Boost',brake:'Brake'},
  mech:{axis:'Move',action:'Attack',boost:'Dash',brake:'Guard'},
- derby:{axis:'Steer / accelerate',action:'Brace',boost:'Ram',brake:'Brake'},
+ derby:{axis:'Steer / accelerate',throttle:'Throttle',action:'Brace',boost:'Ram',brake:'Brake'},
  hockey:{axis:'Move mallet',action:'Strike'},
  bowling:{axis:'Aim / power',action:'Roll'},
  runner:{axis:'Steer / pace',action:'Jump',brake:'Slow'}

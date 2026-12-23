@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import {surface,loft,planform,compact} from './race-air-art.js';
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const M=(color,emissive=0x000000)=>new THREE.MeshStandardMaterial({color,emissive,emissiveIntensity:.8,roughness:.62,metalness:.25});
 const B=(c)=>new THREE.MeshBasicMaterial({color:c});
@@ -10,24 +11,45 @@ const cyl=(p,m,r1,r2,h,x=0,y=0,z=0)=>mesh(p,new THREE.CylinderGeometry(r1,r2,h,1
 const ring=(p,m,r,t,x=0,y=0,z=0)=>mesh(p,new THREE.TorusGeometry(r,t,8,40),m,x,y,z);
 function setup(scene,sky,fog){
  scene.background=new THREE.Color(sky);scene.fog=new THREE.Fog(sky,55,fog);
- scene.add(new THREE.HemisphereLight(0xe2f5ff,0x43526e,2.2));
+ scene.add(new THREE.HemisphereLight(0xe2f5ff,0x867d6c,1.55));
  const sun=new THREE.DirectionalLight(0xffebbe,2.7);sun.position.set(-9,16,8);scene.add(sun);
 }
 function jet(parent,color,isSpace=false){
  const p=new THREE.Group();parent.add(p);
- const main=M(color),dark=M(0x1b2634),glass=M(0x42dfff,0x1a638a),engine=B(isSpace?0x87efff:0xff9c4e);
- const fus=mesh(p,new THREE.CylinderGeometry(.38,.73,3.6,12),main,0,0,0);fus.rotation.x=-Math.PI/2;
- const nose=mesh(p,new THREE.ConeGeometry(.38,1.15,12),main,0,0,-2.4);nose.rotation.x=-Math.PI/2;
- box(p,main,3.9,.16,1.35,0,0,.2);
+ // Original fictional twin-engine airframe. Smooth loft sections, swept tapered surfaces,
+ // metallic paint, smoked canopy and layered turbine nozzle. Static parts are merged.
+ const main=new THREE.MeshStandardMaterial({color,roughness:.29,metalness:.57});
+ const panels=new THREE.MeshStandardMaterial({color:new THREE.Color(color).multiplyScalar(.63),roughness:.48,metalness:.48});
+ const bare=new THREE.MeshStandardMaterial({color:0x9ea9b6,roughness:.24,metalness:.84});
+ const dark=new THREE.MeshStandardMaterial({color:0x19222b,roughness:.51,metalness:.62});
+ const glass=new THREE.MeshStandardMaterial({color:0x263e59,roughness:.12,metalness:.82});
+ const fins=new THREE.MeshStandardMaterial({color:isSpace?0x4bcfff:0xd99839,roughness:.41,metalness:.38});
+ const engine=new THREE.MeshStandardMaterial({color:isSpace?0x67d7ff:0xffa24b,roughness:.32,emissive:isSpace?0x41bfff:0xff601a,emissiveIntensity:2.7});
+ const fus=mesh(p,loft([[-2.95,-.07,.018,.018],[-2.67,-.035,.16,.13],[-2.2,.01,.30,.24],[-1.46,.03,.49,.36],[-.76,.03,.55,.42],[.06,.02,.57,.36],[.84,-.04,.53,.30],[1.6,-.04,.30,.23],[1.92,-.04,.18,.14]],24),main);
+ // Black smoked cockpit with airframe frame.
+ const bubble=mesh(p,new THREE.SphereGeometry(1,22,14),glass,0,.31,-.96);bubble.scale.set(.40,.31,.87);
+ const frame=mesh(p,new THREE.TorusGeometry(.35,.028,7,20),bare,0,.34,-.38);frame.scale.y=.74;
  for(const s of [-1,1]){
-   const w=box(p,main,1.8,.14,1.1,s*1.5,.02,.25);w.rotation.y=s*.4;
-   box(p,dark,.45,.65,1.4,s*.78,-.05,.55);
-   box(p,engine,.34,.28,.12,s*.78,-.05,1.28);
-   box(p,main,.15,.85,.85,s*.75,.5,.91);
+   // Main tapered wings and secondary leading-edge root extensions.
+   mesh(p,planform([[s*.36,-1.38],[s*1.1,-.57],[s*2.43,.50],[s*2.34,1.04],[s*1.62,1.00],[s*.54,.47]],.10,.022),main,0,-.055,0);
+   mesh(p,planform([[s*.73,.61],[s*2.33,.67],[s*2.34,1.03],[s*1.65,.99],[s*.73,.72]],.026,.006),panels,0,.02,0);
+   mesh(p,planform([[s*2.12,.36],[s*2.44,.52],[s*2.31,.98],[s*2.06,.92]],.025,.006),fins,0,.034,0);
+   mesh(p,planform([[s*.42,.57],[s*1.42,1.48],[s*1.33,1.88],[s*.36,1.54]],.075,.013),main,0,.07,0);
+   // Twin stabilizers tipped outward; original swept tail geometry.
+   const fin=mesh(p,planform([[0,.61],[.68,1.09],[.62,1.74],[0,1.94]],.09,.016),main,s*.50,.09,0);
+   fin.rotation.z=s*(Math.PI/2-.20);
+   const finTrim=mesh(p,planform([[.54,1.00],[.68,1.09],[.62,1.74],[.50,1.77]],.096,.01),fins,s*.5,.09,0);finTrim.rotation.z=fin.rotation.z;
+   // Sculpted side nacelles, inlet lip and dark opening.
+   const pod=mesh(p,loft([[-1.12,-.09,.09,.07],[-.9,-.08,.25,.18],[-.55,-.09,.31,.27],[.15,-.09,.31,.29],[.88,-.09,.31,.29],[1.55,-.09,.27,.26],[1.83,-.09,.24,.22]],18),panels,s*.48,0,0);
+   const inlet=mesh(p,new THREE.SphereGeometry(1,14,10),dark,s*.58,-.09,-.79);inlet.scale.set(.24,.17,.07);
+   const nozzle=mesh(p,new THREE.CylinderGeometry(.24,.27,.24,20,1,true),dark,s*.48,-.09,1.69);nozzle.rotation.x=Math.PI/2;
+   ring(p,bare,.249,.036,s*.48,-.09,1.82);
+   const inner=mesh(p,new THREE.CircleGeometry(.19,20),engine,s*.48,-.09,1.775);
+   if(isSpace){mesh(p,planform([[s*2.03,.26],[s*2.57,.5],[s*2.46,1.35],[s*2.1,1.2]],.2,.03),panels,0,-.08,0);ring(p,engine,.21,.045,s*2.24,-.08,1.30)}
  }
- mesh(p,new THREE.SphereGeometry(.49,12,8),glass,0,.23,-.45).scale.set(.74,.54,1.7);
- if(isSpace){for(const s of [-1,1]){box(p,dark,.38,.36,1.4,s*2.1,-.05,.65);ring(p,engine,.27,.06,s*2.1,-.05,1.39)}}
- return p;
+ box(p,panels,.10,.06,1.25,0,.382,.31);
+ box(p,bare,.12,.06,.055,0,.4,.88);
+ return compact(p);
 }
 function quad(parent,color){
  const p=new THREE.Group();parent.add(p);const m=M(color),dm=M(0x182433),light=B(0x53ffc9);
@@ -99,12 +121,12 @@ export function createGame(ctx,spec){
  if(spec.id==='helicopter-rescue')return makeRescue(ctx);
  const {scene,camera,emit,rng}=ctx;
  const space=spec.id==='space-shooter',drone=spec.id==='drone-race';
- const c=space?0x061230:drone?0x123348:0x476c97;setup(scene,c,space?220:155);
+ const c=space?0x061230:drone?0x123348:0x90aab7;setup(scene,c,space?220:155);
  const bright=space?0x81f4ff:drone?0x6cffc1:0xffbf65;
- const craft=drone?quad(scene,0xc2fc70):jet(scene,space?0x50bef7:0xffd480,space);
+ const craft=drone?quad(scene,0xc2fc70):jet(scene,space?0x50bef7:0x8a99a7,space);
  craft.name="player";craft.position.set(0,0,0);
  const stage=new THREE.Group();scene.add(stage);
- const decor=[];
+ const decor=[],scrollingTerrain=[];
  if(space){
    const stars=new Float32Array(600*3);for(let i=0;i<600;i++){stars[3*i]=(rng()-.5)*220;stars[3*i+1]=(rng()-.5)*140;stars[3*i+2]=-rng()*250}
    const sg=new THREE.BufferGeometry();sg.setAttribute('position',new THREE.BufferAttribute(stars,3));scene.add(new THREE.Points(sg,new THREE.PointsMaterial({color:0xc6e8ff,size:.11})));
@@ -112,14 +134,42 @@ export function createGame(ctx,spec){
    const orbital=ring(scene,M(0x89a7ce),24,1.9,-41,12,-130);orbital.rotation.set(1.2,.2,-.4);
    for(let i=0;i<19;i++){let a=mesh(stage,new THREE.IcosahedronGeometry(1.7+rng()*3,0),M(0x685b70),(i%2?1:-1)*(15+rng()*16),(rng()-.5)*15,-i*13-20);decor.push(a);}
  }else{
-   const ground=mesh(scene,new THREE.PlaneGeometry(180,400),M(drone?0x204e4d:0x345e6c),0,-5.5,-110);ground.rotation.x=-Math.PI/2;
-   const rm=M(drone?0x437e77:0x6c877e);const towerM=M(0x294858);
-   for(let i=0;i<32;i++){
-    let side=i%2?1:-1,z=-i*8-16,x=side*(16+rng()*17);
-    let a=drone?box(stage,towerM,2.8,4+rng()*8,3.7,x,-1.5,z):mesh(stage,new THREE.ConeGeometry(7+rng()*8,6+rng()*9,5),rm,x,-1.3,z);decor.push(a);
-    if(drone){let b=box(stage,B(0x55c7bc),3,.12,.16,x,1.2,z+1.95);decor.push(b)}
+   if(drone){
+     const ground=mesh(scene,new THREE.PlaneGeometry(180,400),new THREE.MeshStandardMaterial({color:0x42655a,map:surface('stone'),roughness:.88}),0,-5.5,-110);
+     ground.material.map.repeat.set(28,50);ground.rotation.x=-Math.PI/2;
+     const facade=surface('windows');facade.repeat.set(1,2);
+     const towerM=new THREE.MeshStandardMaterial({color:0x76959e,map:facade,roughness:.36,metalness:.43});
+     for(let i=0;i<32;i++){
+       let side=i%2?1:-1,z=-i*8-16,x=side*(16+rng()*17);
+       let a=box(stage,towerM,2.8,4+rng()*8,3.7,x,-1.5,z);decor.push(a);
+       let b=box(stage,B(0x55c7bc),3,.12,.16,x,1.2,z+1.95);decor.push(b);
+     }
+     for(let i=0;i<24;i++){let a=box(stage,B(0x43b595),.15,.05,4,i%2?8:-8,-5.4,-i*11);decor.push(a)}
+   }else{
+     // A moving procedural valley tile; seamless at the wrap boundary, rocky color
+     // bands and actual relief geometry with neutral natural lighting.
+     const geo=new THREE.PlaneGeometry(180,240,ctx.quality==='performance'?32:56,ctx.quality==='performance'?56:100);geo.rotateX(-Math.PI/2);
+     const v=geo.attributes.position,colors=[];
+     const rock=new THREE.Color(0x8c8d79),grass=new THREE.Color(0x67836a),sand=new THREE.Color(0xb29c79);
+     for(let i=0;i<v.count;i++){
+       const x=v.getX(i),z=v.getZ(i),t=z/240*Math.PI*2;
+       const channel=9*Math.sin(t*2+.35);
+       const bank=Math.max(0,Math.abs(x-channel)-12),hill=Math.min(1,bank/39);
+       const rugged=(.5+.5*Math.cos(x*.18+Math.sin(t*7)*1.8))*(.55+.45*Math.sin(t*9+x*.056)**2);
+       const h=hill*(3+12*rugged+4*Math.cos(t*3-x*.09)**2)+.33*Math.sin(x*.5+t*24);
+       v.setY(i,h);
+       const col=sand.clone().lerp(grass,Math.min(1,bank/15)).lerp(rock,Math.max(0,Math.min(1,(h-4)/6)));
+       col.multiplyScalar(.83+.17*(.5+.5*Math.sin(t*18+x*.75)));colors.push(col.r,col.g,col.b);
+     }
+     geo.setAttribute('color',new THREE.Float32BufferAttribute(colors,3));geo.computeVertexNormals();
+     const texture=surface('stone');texture.repeat.set(32,42);
+     const terrainMat=new THREE.MeshStandardMaterial({color:0xffffff,vertexColors:true,map:texture,roughness:.96});
+     for(let i=0;i<2;i++){
+       const ground=mesh(scene,geo,terrainMat,0,-6.3,-100-i*240);ground.name=i?'flight-terrain-tile':'flight-terrain';scrollingTerrain.push(ground);
+     }
+     // Preserve the original scenery RNG budget: enemy trajectories remain untouched.
+     for(let i=0;i<32;i++){rng();rng();rng()}
    }
-   if(drone)for(let i=0;i<24;i++){let a=box(stage,B(0x43b595),.15,.05,4,i%2?8:-8,-5.4,-i*11);decor.push(a)}
  }
  let elapsed=0,score=0,health=100,status='playing',hits=0,misses=0,msg='',cooldown=0;
  let vx=0,vy=0,shotList=[];
@@ -155,6 +205,7 @@ export function createGame(ctx,spec){
    craft.rotation.z=-vx*.065;craft.rotation.x=vy*.045;
    if(drone)craft.traverse(o=>{if(o.userData.spin)o.rotation.y+=dt*30});
    for(const d of decor){d.position.z+=dt*speed;if(d.position.z>20)d.position.z-=240;if(space)d.rotation.y+=dt*.12;}
+   for(const d of scrollingTerrain){d.position.z+=dt*speed;if(d.position.z>145)d.position.z-=480;}
    for(const h of hazards){if(h.done)continue;h.o.position.z+=dt*speed;h.o.position.x=h.base+Math.sin(elapsed*.9+h.phase)*1.45;h.o.rotation.x+=dt*.5;h.o.rotation.y+=dt*.4;if(h.o.position.z>=-.4){h.done=true;h.o.visible=false;if(Math.hypot(h.o.position.x-craft.position.x,h.o.position.y-craft.position.y)<2.2){health-=18;emit("hit")}}}
    if(drone){
     for(const g of gates){if(g.done)continue;g.o.position.z+=dt*speed;
@@ -189,7 +240,7 @@ export function createGame(ctx,spec){
     else if(hits+misses===total){status=hits>=(space?8:5)?'won':'lost';msg=status==='won'?'Airspace secured!':'Too many targets escaped.'}
    }
   }
-  camera.position.set(craft.position.x*.35,craft.position.y*.35+3.6,8.4);camera.lookAt(craft.position.x*.34,craft.position.y*.32-.1,-17);
+  camera.position.set(craft.position.x*.35,craft.position.y*.35+(drone?3.6:2.8),drone?8.4:7.6);camera.lookAt(craft.position.x*.34,craft.position.y*.32-.1,-17);
   return {score,progress:clamp((hits+misses)/total,0,1),status,primary:drone?'Rings '+hits+'/'+total:'Targets '+hits+'/'+total,secondary:(drone?'Misses '+misses:'Shield '+Math.max(0,health)+'%')+' • '+Math.floor(elapsed)+'s',message:msg|| (drone?'Fly through each ring.':'Hold ACTION to fire.')};
  }
  return {step};

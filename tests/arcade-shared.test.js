@@ -37,3 +37,15 @@ test('a fast action tap between frames is latched for exactly one simulation ste
  const i=createInput();i.button('action',true);i.button('action',false);assert.equal(i.read().action,true);i.consume();assert.equal(i.read().action,false);
  i.key('Space',true);i.key('Space',false);assert.equal(i.read().action,true);i.consume();assert.equal(i.read().action,false);
 });
+test('independent throttle supports simultaneous steering, braking, and release',()=>{
+ const i=createInput();i.axis(-.7,0);i.button('throttle',true);
+ assert.equal(i.read().x,-.7);assert.equal(i.read().y,1);
+ i.button('brake',true);assert.equal(i.read().brake,true);
+ i.button('throttle',false);assert.equal(i.read().y,0);
+ i.button('throttle',true);i.reset();assert.equal(i.read().y,0);
+});
+test('adjustable analog response keeps center dead zone and full edge range',async()=>{
+ const {shapeStick}=await import('../arcade/controls.js');
+ assert.deepEqual(shapeStick(.03,.02,1),[0,0]);assert.deepEqual(shapeStick(1,0,.65),[1,0]);
+ assert.ok(shapeStick(.5,0,1.4)[0]>shapeStick(.5,0,.65)[0]);
+});

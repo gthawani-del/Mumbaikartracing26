@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import {surface,loft,planform,compact,shadowTexture} from './race-air-art.js';
 const TAU=Math.PI*2, clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
 const THEMES={
   'neon-bike': {bike:true,sky:0x070d22,fog:0x10162d,ground:0x101c2c,road:0x172137,edge:0x2cecf4,stripe:0x8ee8ff,car:0xff4d78,rivals:[0x4de1ff,0xffbc56,0x9d7bff],top:44,laps:2},
@@ -7,25 +8,81 @@ const THEMES={
 const material=(color,emissive=0)=>new THREE.MeshStandardMaterial({color,roughness:.66,metalness:.18,emissive,emissiveIntensity:emissive?1.4:0});
 function box(w,h,d,mat,x=0,y=0,z=0){const mesh=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat);mesh.position.set(x,y,z);return mesh}
 function cylinder(r,h,mat,segments=10){return new THREE.Mesh(new THREE.CylinderGeometry(r,r,h,segments),mat)}
-function vehicle(color,bike,glow=false){
-  const g=new THREE.Group(), paint=material(color,glow?color:0), dark=material(0x151a20), metal=material(0x8993a4), lamp=material(glow?0xafffff:0xfff3ce,glow?0x60efff:0);
+function vehicle(color,bike,glow=false,low=false){
+  const g=new THREE.Group();
+  const paint=new THREE.MeshStandardMaterial({color,roughness:.22,metalness:.52});
+  const dark=new THREE.MeshStandardMaterial({color:0x161b20,roughness:.73,metalness:.08});
+  const rubber=new THREE.MeshStandardMaterial({color:0x17191c,roughness:.97});
+  const metal=new THREE.MeshStandardMaterial({color:0x9299a5,roughness:.28,metalness:.82});
+  const glass=new THREE.MeshStandardMaterial({color:0x243344,roughness:.13,metalness:.6});
+  const white=new THREE.MeshStandardMaterial({color:0xf1f1ec,roughness:.27,metalness:.17});
+  const lamp=new THREE.MeshStandardMaterial({color:glow?0x6ef7ff:0xd81332,emissive:glow?0x5bdeff:0xd81332,emissiveIntensity:glow?2.5:1.6,roughness:.22});
+  const body=(sections,mat=paint,x=0)=>{const o=new THREE.Mesh(loft(sections,low?12:20),mat);o.position.x=x;g.add(o);return o};
+  const sphere=(w,h,d,mat,x,y,z)=>{const o=new THREE.Mesh(new THREE.SphereGeometry(1,low?10:16,low?7:12),mat);o.scale.set(w,h,d);o.position.set(x,y,z);g.add(o);return o};
+  const wing=(points,mat,y,t=.07)=>{const o=new THREE.Mesh(planform(points,t),mat);o.position.y=y;g.add(o);return o};
+  const strut=(a,b,r,m)=>{const from=new THREE.Vector3(...a),to=new THREE.Vector3(...b),v=to.clone().sub(from),o=cylinder(r,v.length(),m,low?6:8);
+    o.position.copy(from).lerp(to,.5);o.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),v.normalize());g.add(o)};
+  const tire=(x,z,r,w)=>{
+    const t=cylinder(r*.95,w,rubber,low?14:28);t.rotation.z=Math.PI/2;t.position.set(x,r,z);g.add(t);
+    for(const side of [-1,1]){
+      const shoulder=new THREE.Mesh(new THREE.TorusGeometry(r*.86,.052,low?5:8,low?14:28),rubber);
+      shoulder.rotation.y=Math.PI/2;shoulder.position.set(x+side*w*.42,r,z);g.add(shoulder);
+      const rim=cylinder(r*.56,.024,metal,low?12:20);rim.rotation.z=Math.PI/2;rim.position.set(x+side*(w*.5+.012),r,z);g.add(rim);
+      const brake=cylinder(r*.34,.035,dark,low?10:18);brake.rotation.z=Math.PI/2;brake.position.set(x+side*(w*.5+.024),r,z);g.add(brake);
+      const axle=cylinder(r*.15,.046,paint,low?8:12);axle.rotation.z=Math.PI/2;axle.position.set(x+side*(w*.5+.036),r,z);g.add(axle);
+    }
+  };
   if(bike){
-    for(const z of [-.88,.94]) {
-      const tire=cylinder(.46,.24,dark,16);tire.rotation.z=Math.PI/2;tire.position.set(0,.47,z);g.add(tire);
-      const hub=cylinder(.31,.265,paint,12);hub.rotation.z=Math.PI/2;hub.position.copy(tire.position);g.add(hub);
+    for(const z of [-.88,.94])tire(0,z,.46,.22);
+    body([[-1.32,.66,.03,.05],[-1.12,.76,.29,.18],[-.55,.81,.35,.31],[.18,.84,.35,.27],[.62,.88,.24,.2],[1.15,.9,.04,.05]]);
+    body([[-.75,.92,.2,.12],[-.42,1.01,.29,.07],[.18,1.02,.14,.07],[.58,.96,.04,.025]],dark);
+    sphere(.24,.19,.31,glass,0,1.11,.58);
+    for(const side of [-1,1]){
+      strut([side*.14,.49,.94],[side*.21,1.16,.42],.045,metal);
+      strut([side*.16,.5,-.88],[side*.31,.71,-.05],.055,metal);
+      strut([side*.13,1.04,.28],[side*.43,1.14,.42],.033,metal);
+      g.add(box(.07,.05,.39,lamp,side*.28,.81,-.36));
     }
-    g.add(box(.65,.42,1.55,paint,0,.75,-.02),box(.38,.45,.75,dark,0,1,-.25),box(.62,.37,.47,paint,0,.88,.73),box(.48,.1,.17,lamp,0,1,.97),box(.78,.09,.12,metal,0,1.12,.42));
-    const helmet=new THREE.Mesh(new THREE.SphereGeometry(.24,10,8),material(0xe6edf5));helmet.position.set(0,1.39,.12);g.add(helmet);
-    const pilot=box(.38,.4,.47,dark,0,1.14,-.07);pilot.rotation.x=-.5;g.add(pilot);
+    sphere(.24,.25,.25,white,0,1.41,.15);
+    sphere(.225,.135,.13,glass,0,1.44,.3);
+    const pilot=sphere(.21,.25,.36,dark,0,1.15,-.06);pilot.rotation.x=-.45;
+    for(const side of [-1,1]){
+      strut([side*.17,1.28,.03],[side*.34,1.15,.42],.087,dark);
+      strut([side*.19,1.03,-.24],[side*.29,.61,.1],.095,dark);
+    }
+    g.add(box(.30,.05,.08,lamp,0,.93,-1.18));
   }else{
-    for(const x of [-.91,.91])for(const z of [-1.22,1.15]){
-      const tire=cylinder(.42,.37,dark,12);tire.rotation.z=Math.PI/2;tire.position.set(x,.43,z);g.add(tire);
-      const hub=cylinder(.18,.39,metal,10);hub.rotation.z=Math.PI/2;hub.position.copy(tire.position);g.add(hub);
+    for(const x of [-.91,.91])for(const z of [-1.22,1.15])tire(x,z,.42,z<0?.44:.34);
+    // Aerodynamic body: narrow front nose, sculpted sidepods, cockpit, tapered rear.
+    body([[-1.58,.42,.08,.08],[-1.3,.51,.27,.19],[-.95,.58,.36,.32],[-.54,.61,.49,.28],[-.15,.56,.38,.23],[.4,.49,.27,.19],[.85,.44,.18,.14],[1.38,.36,.10,.10],[1.65,.29,.025,.035]]);
+    for(const side of [-1,1]){
+      body([[-1.25,.41,.05,.04],[-.95,.43,.18,.14],[-.45,.48,.27,.23],[.02,.47,.26,.17],[.42,.39,.13,.09],[.67,.36,.03,.03]],paint,side*.46);
+      const inlet=sphere(.16,.11,.06,dark,side*.46,.55,.36);inlet.rotation.y=side*.1;
+      for(const z of [-1.18,1.12]){
+        strut([side*.28,.37,z-.32],[side*.81,.39,z],.035,dark);
+        strut([side*.28,.40,z+.32],[side*.81,.39,z],.035,dark);
+      }
+      // Front wing curved endplates; rear wing and diffuser strakes.
+      g.add(box(.06,.22,.50,dark,side*.96,.30,1.34),box(.065,.36,.59,paint,side*.87,.86,-1.40));
+      g.add(box(.035,.12,.53,dark,side*.42,.20,-1.25));
+      strut([side*.2,.48,-1.12],[side*.2,.89,-1.4],.035,metal);
     }
-    g.add(box(.62,.26,2.7,paint,0,.42,.2),box(1.15,.42,1.62,paint,0,.53,-.25),box(1.9,.16,.46,paint,0,.31,1.55),box(1.7,.14,.57,paint,0,.95,-1.52),box(.19,.6,.28,dark,0,.67,-1.47),box(.57,.27,.66,dark,0,.76,-.2),box(.65,.53,.38,paint,0,.87,-.6),box(.12,.06,2.7,lamp,0,.66,.1));
-    const helmet=new THREE.Mesh(new THREE.SphereGeometry(.23,12,8),material(0xf2f4f0));helmet.position.set(0,.99,-.12);g.add(helmet);
+    const floor=wing([[-.77,-1.55],[.77,-1.55],[.73,.58],[.24,1.0],[-.24,1.0],[-.73,.58]],dark,.19,.045);
+    wing([[-1,1.45],[-.87,1.1],[-.28,1.14],[0,1.27],[.28,1.14],[.87,1.1],[1,1.45],[.89,1.66],[-.89,1.66]],paint,.27,.06);
+    wing([[-.89,-1.61],[.89,-1.61],[.82,-1.14],[-.82,-1.14]],dark,.94,.075);
+    wing([[-.89,-1.58],[.89,-1.58],[.89,-1.28],[-.89,-1.28]],paint,1.04,.065);
+    sphere(.28,.18,.42,dark,0,.69,-.22);sphere(.20,.23,.21,white,0,.94,-.15);
+    sphere(.17,.10,.10,glass,0,.97,.005);
+    const halo=new THREE.Mesh(new THREE.TorusGeometry(.27,.035,low?5:8,low?14:24,Math.PI*1.65),dark);halo.rotation.set(Math.PI/2,0,-.38);halo.position.set(0,.98,-.19);halo.scale.y=1.27;g.add(halo);
+    strut([0,.67,.40],[0,.98,.13],.038,dark);
+    body([[-.035,.72,.08,.025],[.43,.65,.055,.025],[.87,.56,.047,.022],[1.28,.45,.038,.023],[1.58,.34,.012,.012]],white);
+    g.add(box(.16,.09,.045,lamp,0,.42,-1.62));
   }
-  return g
+  compact(g);
+  const contact=new THREE.Mesh(new THREE.PlaneGeometry(bike?1.8:3.25,4.1),new THREE.MeshBasicMaterial({
+      map:shadowTexture(),transparent:true,depthWrite:false,opacity:.83,polygonOffset:true,polygonOffsetFactor:-1}));
+  contact.rotation.x=-Math.PI/2;contact.position.y=.005;g.add(contact);
+  return g;
 }
 function makeCourse(bike){
   const points=[],steps=bike?12:11;
@@ -42,26 +99,41 @@ function makeCourse(bike){
   return {length,frames,sample}
 }
 function strip(frames,inner,outer,y,mat){
-  const positions=[],indices=[];
-  for(const f of frames)for(const offset of [inner,outer]){const p=f.point.clone().addScaledVector(f.right,offset);positions.push(p.x,y,p.z)}
+  const positions=[],indices=[],uv=[];
+  for(const f of frames)for(const offset of [inner,outer]){const p=f.point.clone().addScaledVector(f.right,offset);positions.push(p.x,y,p.z);uv.push(p.x/4,p.z/4)}
   for(let i=0;i<frames.length;i++){const a=i*2,b=((i+1)%frames.length)*2;indices.push(a,b,a+1,a+1,b,b+1)}
-  const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute(positions,3));geo.setIndex(indices);geo.computeVertexNormals();mat.side=THREE.DoubleSide;return new THREE.Mesh(geo,mat)
+  const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute(positions,3));geo.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));geo.setIndex(indices);geo.computeVertexNormals();mat.side=THREE.DoubleSide;return new THREE.Mesh(geo,mat)
 }
 function meshAt(mesh,frame,x,y=0){mesh.position.copy(frame.point).addScaledVector(frame.right,x);mesh.position.y+=y;mesh.rotation.y=Math.atan2(frame.forward.x,frame.forward.z)}
+function instances(scene,geometry,mat,items){
+  const out=new THREE.InstancedMesh(geometry,mat,items.length);
+  const dummy=new THREE.Object3D();
+  items.forEach((t,i)=>{
+    if(t.frame)meshAt(dummy,t.frame,t.offset,t.y);
+    else{dummy.position.set(...t.position);dummy.rotation.set(0,t.rotation??0,0)}
+    dummy.scale.set(...(t.scale??[1,1,1]));dummy.updateMatrix();out.setMatrixAt(i,dummy.matrix);
+    if(t.color!==undefined)out.setColorAt(i,new THREE.Color(t.color));
+  });
+  out.instanceMatrix.needsUpdate=true;out.computeBoundingSphere();scene.add(out);return out;
+}
 export function createGame(ctx,spec){
   const {scene,camera}=ctx,theme=THEMES[spec.id];if(!theme) throw new Error('Unknown racing mode: '+spec.id);
-  const bike=theme.bike,rng=ctx.rng??Math.random,emit=ctx.emit??(()=>{});
+  const bike=theme.bike,low=ctx.quality==='performance',rng=ctx.rng??Math.random,emit=ctx.emit??(()=>{});
+  const terrainMat=(color,map,params={})=>low?new THREE.MeshLambertMaterial({color,map}):new THREE.MeshStandardMaterial({color,map,...params});
   scene.background=new THREE.Color(theme.sky);scene.fog=new THREE.Fog(theme.fog,bike?50:85,bike?200:260);
   const {length,frames,sample}=makeCourse(bike),total=length*theme.laps;
-  const ground=new THREE.Mesh(new THREE.PlaneGeometry(550,550),material(theme.ground));ground.rotation.x=-Math.PI/2;ground.position.y=-.12;scene.add(ground);
-  scene.add(new THREE.HemisphereLight(bike?0x9dbbff:0xfff6dd,bike?0x432b64:0x50623d,bike?2.5:2.3));
-  const sun=new THREE.DirectionalLight(bike?0xbad1ff:0xfff0d5,bike?1.5:2.9);sun.position.set(24,35,15);scene.add(sun);
-  const road=material(theme.road),edge=material(theme.edge,bike?theme.edge:0),stripe=material(theme.stripe,bike?0x287078:0);
-  scene.add(strip(frames,-6,6,0,road),strip(frames,-6.4,-5.9,.015,edge),strip(frames,5.9,6.4,.015,edge),strip(frames,-5.45,-5.35,.025,stripe),strip(frames,5.35,5.45,.025,stripe));
+  const grass=surface(bike?'asphalt':'grass');grass.repeat.set(72,72);
+  const ground=new THREE.Mesh(new THREE.PlaneGeometry(550,550),terrainMat(theme.ground,grass,{roughness:.96}));ground.rotation.x=-Math.PI/2;ground.position.y=-.12;scene.add(ground);
+  scene.add(new THREE.HemisphereLight(bike?0x9dbbff:0xfff6dd,bike?0x432b64:0x50623d,bike?1.6:1.45));
+  const sun=new THREE.DirectionalLight(bike?0xbad1ff:0xfff0d5,bike?1.8:3.1);sun.position.set(24,35,15);scene.add(sun);
+  const road=terrainMat(bike?0x4a5368:0x606365,surface('asphalt'),{roughness:bike?.57:.94,metalness:bike?.12:0}),edge=material(theme.edge,bike?theme.edge:0),stripe=material(theme.stripe,bike?0x287078:0);
+  const track=strip(frames,-6,6,0,road);track.name='circuit-surface';
+  scene.add(track,strip(frames,-6.4,-5.9,.015,edge),strip(frames,5.9,6.4,.015,edge),strip(frames,-5.45,-5.35,.025,stripe),strip(frames,5.35,5.45,.025,stripe));
   const line=material(bike?0xbbecff:0xf3ece0,bike?0x316172:0);
-  for(let d=0;d<length;d+=9){const mark=box(.11,.025,3.5,line);meshAt(mark,sample(d),0,.03);scene.add(mark)}
+  if(bike){const marks=[];for(let d=0;d<length;d+=9)marks.push({frame:sample(d),offset:0,y:.03});instances(scene,new THREE.BoxGeometry(.11,.025,3.5),line,marks)}
   if(bike){
-    const towerMats=[0x152443,0x202b51,0x162941,0x35315d].map(c=>material(c)),bands=[material(0x37cbd6,0x15717c),material(0xdd5597,0x6e2258)];
+    const panes=surface('windows');panes.repeat.set(2,3);
+    const towerMats=[0x8fa0bb,0x9fa2b8,0x718ca5,0x987fab].map(c=>new THREE.MeshStandardMaterial({color:c,map:panes,emissive:0x7c9dd4,emissiveMap:panes,emissiveIntensity:.28,roughness:.42,metalness:.3})),bands=[material(0x37cbd6,0x15717c),material(0xdd5597,0x6e2258)];
     for(let i=0;i<34;i++){
       const f=sample(length*i/34),side=i%2?1:-1,offset=side*(13+rng()*14),height=6+rng()*17,width=3+rng()*4;
       const tower=box(width,height,5+rng()*5,towerMats[i%4]);meshAt(tower,f,offset,height/2);scene.add(tower);
@@ -69,21 +141,55 @@ export function createGame(ctx,spec){
     }
     for(let i=0;i<12;i++){const frame=sample(length*i/12);for(const side of [-1,1]){const pole=box(.1,4,.12,edge);meshAt(pole,frame,side*7,2);scene.add(pole)}const arch=box(14,.12,.2,edge);meshAt(arch,frame,0,4);scene.add(arch)}
   }else{
-    const curb1=material(0xbd493d),curb2=material(0xf7f6ec),rail=material(0x929ca1),treeMat=material(0x315b37),trunkMat=material(0x725b42);
-    for(let i=0;i<88;i++){
-      const f=sample(length*i/88),side=i%2?1:-1,curb=box(.5,.11,4.5,i%2?curb1:curb2);meshAt(curb,f,side*6.1,.04);scene.add(curb);
-      if(i%4===0){const guard=box(.24,.55,5,rail);meshAt(guard,f,side*7,.3);scene.add(guard)}
+    const curb1=material(0xb52928),curb2=material(0xeeece1),rail=new THREE.MeshStandardMaterial({color:0x929da1,roughness:.35,metalness:.72});
+    const red=[],white=[],guards=[],posts=[];
+    const n=Math.ceil(length/3);
+    for(let i=0;i<n;i++)for(const side of [-1,1]){
+      const f=sample(length*i/n);(i%2?red:white).push({frame:f,offset:side*6.23,y:.04});
+      guards.push({frame:f,offset:side*8,y:.36});if(i%2===0)posts.push({frame:f,offset:side*8.19,y:.29});
     }
-    for(let i=0;i<28;i++){
-      const f=sample(length*i/28),x=(i%2?1:-1)*(15+rng()*14),trunk=cylinder(.22,2,trunkMat),top=new THREE.Mesh(new THREE.ConeGeometry(2,4,7),treeMat);meshAt(trunk,f,x,1);meshAt(top,f,x,3.5);scene.add(trunk,top)
+    instances(scene,new THREE.BoxGeometry(.64,.105,2.8),curb1,red);
+    instances(scene,new THREE.BoxGeometry(.64,.105,2.8),curb2,white);
+    instances(scene,new THREE.BoxGeometry(.13,.30,3.1),rail,guards);
+    instances(scene,new THREE.BoxGeometry(.19,.64,.19),rail,posts);
+    // Dense, naturally irregular, instanced canopy volumes and branching trunks.
+    const leaves=terrainMat(0xffffff,null,{roughness:.97});
+    const trunkMat=material(0x765844),trunks=[],canopies=[];
+    const shades=[0x2f5631,0x3e6a3c,0x467646,0x5f793c,0x37653c];
+    for(let i=0;i<68;i++){
+      const f=sample(length*i/68),x=(i%2?1:-1)*(13+rng()*17),sz=1.3+rng()*1.8,k=.75+rng()*.55;
+      const p=f.point.clone().addScaledVector(f.right,x);
+      trunks.push({position:[p.x,sz*.65,p.z],scale:[k,sz*.65,k],rotation:rng()*TAU});
+      for(let j=0;j<4;j++){
+        const a=j/4*TAU,dx=j===0?0:Math.cos(a)*sz*.56,dz=j===0?0:Math.sin(a)*sz*.56;
+        canopies.push({position:[p.x+dx,sz*1.35+(j===0?sz*.32:0),p.z+dz],scale:[sz*.63,sz*.74,sz*.57],rotation:rng()*TAU,color:shades[Math.floor(rng()*shades.length)]});
+      }
     }
-    const stand=material(0x7a8c93),roof=material(0xe9e1cf);
-    for(let k=0;k<3;k++){const f=sample(length*(.03+k*.038));for(let h=0;h<3;h++){const bleacher=box(2,1+h*.5,8,stand);meshAt(bleacher,f,9+h*1.65,.5+h*.25);scene.add(bleacher)}const canopy=box(6,.2,8.5,roof);meshAt(canopy,f,11,4.3);scene.add(canopy)}
+    instances(scene,new THREE.CylinderGeometry(.11,.20,2,8),trunkMat,trunks);
+    instances(scene,new THREE.IcosahedronGeometry(1,ctx.quality==='performance'?0:1),leaves,canopies);
+    const stand=material(0x6e767c),roof=material(0xcdd4d4),seat=material(0xffffff),seats=[],columns=[];
+    for(let k=0;k<4;k++){
+      const f=sample(length*(.016+k*.023));
+      for(let h=0;h<4;h++){
+        const row=box(1.22,.48+h*.45,8.2,stand);meshAt(row,f,10.0+h*1.1,.24+h*.225);scene.add(row);
+        for(let j=0;j<14;j++){
+          const p=f.point.clone().addScaledVector(f.right,10+h*1.1).addScaledVector(f.forward,-3.8+j*.58);
+          seats.push({position:[p.x,.55+h*.46,p.z],rotation:Math.atan2(f.forward.x,f.forward.z),color:(j+h)%4===0?0xb63536:(j+h)%3?0xd7d8da:0x345b7a});
+        }
+      }
+      const canopy=box(6,.19,8.6,roof);meshAt(canopy,f,11.4,4.45);scene.add(canopy);
+      for(const z of [-3.9,3.9]){
+        const p=f.point.clone().addScaledVector(f.right,13.9).addScaledVector(f.forward,z);
+        columns.push({position:[p.x,2.25,p.z],rotation:0});
+      }
+    }
+    instances(scene,new THREE.BoxGeometry(.42,.17,.47),seat,seats);
+    instances(scene,new THREE.BoxGeometry(.16,4.5,.16),rail,columns);
   }
   const finish=sample(0),white=material(0xffffff),black=material(0x222333);
   for(let i=0;i<12;i++)for(let j=0;j<2;j++){const tile=box(.98,.02,.55,(i+j)%2?white:black);meshAt(tile,finish,-5.5+i,.04);tile.position.addScaledVector(finish.forward,(j-.5)*.55);scene.add(tile)}
-  const player=vehicle(theme.car,bike,bike);scene.add(player);
-  const opponents=theme.rivals.map((color,i)=>{const car=vehicle(color,bike,bike);scene.add(car);return {car,d:10+i*7,lane:(i-1)*2.7,speed:0,slowed:0,base:(bike?34:32)+i*1.8}})
+  const player=vehicle(theme.car,bike,bike,low);player.name='player';scene.add(player);
+  const opponents=theme.rivals.map((color,i)=>{const car=vehicle(color,bike,bike,low);scene.add(car);return {car,d:10+i*7,lane:(i-1)*2.7,speed:0,slowed:0,base:(bike?34:32)+i*1.8}})
   const pulse=new THREE.Mesh(new THREE.SphereGeometry(.38,10,8),material(0xa7ffff,0x50eafa));pulse.visible=false;scene.add(pulse);
   let d=0,speed=0,lane=-.4,energy=100,boostCharge=100,cooldown=0,pulseDistance=0,pulseLane=0,activePulse=false,age=0,status='playing',hits=0,notice='',noticeTime=0,score=0;
   function noticeFor(message){notice=message;noticeTime=1.8}
@@ -123,8 +229,8 @@ export function createGame(ctx,spec){
     const f=sample(d);meshAt(player,f,lane,.04);player.rotation.z=(input.x||0)*(bike?.35:.04);
     for(const o of opponents)meshAt(o.car,sample(o.d),o.lane,.04);
     pulse.visible=activePulse;if(activePulse)meshAt(pulse,sample(pulseDistance),pulseLane,.75);
-    const follow=f.point.clone().addScaledVector(f.right,lane*.55).addScaledVector(f.forward,bike?-9:-11);follow.y=bike?4.4:5.2;
-    camera.position.copy(follow);const target=f.point.clone().addScaledVector(f.forward,11).addScaledVector(f.right,lane*.28);target.y=.8;camera.lookAt(target);
+    const follow=f.point.clone().addScaledVector(f.right,lane*.55).addScaledVector(f.forward,bike?-7.8:-9.5);follow.y=bike?3.6:4.1;
+    camera.position.copy(follow);const target=f.point.clone().addScaledVector(f.forward,11).addScaledVector(f.right,lane*.28);target.y=.95;camera.lookAt(target);
     return snapshot()
   }
   return {step};

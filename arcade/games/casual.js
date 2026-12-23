@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import {aggregateSurface,mapleSurface,marbleBall,contactShadow,bakeParts} from './arena-casual-art.js';
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const mix=(a,b,t)=>a+(b-a)*t;
 const std=(color,metalness=.08,roughness=.42)=>new THREE.MeshStandardMaterial({color,metalness,roughness});
@@ -15,7 +16,17 @@ function stage(ctx,bg,fog=0){
 }
 function hockey(ctx){
  const {scene,camera,emit=()=>{}}=ctx;stage(ctx,0x111c2c);
- box(scene,34,.3,36,0x273645,0,-.75,0);box(scene,14.2,.55,21.3,0x273849,0,-.16,0);box(scene,13,.12,20,0xcbdee2,0,.20,0);
+ box(scene,34,.3,36,aggregateSurface(0x39434d,{repeat:7,roughness:.8}),0,-.75,0);box(scene,14.2,.55,21.3,std(0x273849,.35,.48),0,-.16,0);
+ const table=std(0xc9d9e0,.08,.27);
+ box(scene,13,.12,20,table,0,.20,0);
+ const frame=new THREE.Group();scene.add(frame);
+ const brushed=std(0x7b8d99,.62,.36),dark=std(0x18232d,.28,.52);
+ for(const sx of [-1,1])for(const z of [-7.7,7.7]){
+  box(frame,1.18,.58,1.55,dark,sx*4.8,-.42,z);
+  box(frame,1.26,.08,1.64,brushed,sx*4.8,-.7,z);
+ }
+ for(const sx of [-1,1]) {box(frame,.15,.2,20.8,brushed,sx*6.8,.35,0);box(frame,.12,.08,20.8,basic(0x5acaf0),sx*6.92,.42,0);}
+ bakeParts(frame,'hockey-cabinet');
  box(scene,12.8,.024,.075,0x1b82a4,0,.275,0);ring(scene,2.05,0x1b82a4,0,.28,0);
  for(const z of [-8,8]){ring(scene,2.4,0x1b82a4,0,.28,z);box(scene,4.8,.02,.075,0x1b82a4,0,.28,z);}
  for(const s of [-1,1]){
@@ -25,9 +36,13 @@ function hockey(ctx){
   box(scene,4.6,.08,1.1,0x314e63,0,.28,s*10.58);
   box(scene,4.6,.65,.15,s<0?0xfc946d:0x47d3e9,0,.56,s*11.05);
  }
- function mallet(color,z,name){const p=new THREE.Group();p.name=name;p.position.set(0,.33,z);scene.add(p);cyl(p,.8,.8,.18,color,0,.13,0);cyl(p,.51,.69,.31,0x172f46,0,.31,0);cyl(p,.23,.28,.30,color,0,.53,0);return p;}
+ function mallet(color,z,name){const p=new THREE.Group();p.name=name;p.position.set(0,.33,z);scene.add(p);const rubber=std(0x14202a,.04,.75),shell=std(color,.25,.25);
+ cyl(p,.80,.80,.095,rubber,0,.052,0);cyl(p,.77,.80,.095,shell,0,.132,0);
+ cyl(p,.51,.69,.24,shell,0,.30,0);cyl(p,.27,.31,.20,rubber,0,.50,0);cyl(p,.28,.27,.09,shell,0,.64,0);
+ const s=contactShadow(p,2.3,2.3,.35);s.position.y=-.061;return p;}
  const actor=mallet(0x13d4ec,6.3,'player'),opp=mallet(0xff805b,-6.3,'opponent');
- const puck=cyl(scene,.36,.36,.13,0x263442,0,.36,0);puck.name='puck';
+ const puck=cyl(scene,.36,.36,.13,std(0x131820,.08,.83),0,.36,0);puck.name='puck';
+ const puckShadow=contactShadow(scene,1.3,1.3,.37);puckShadow.position.y=.267;
  let vx=2.3,vz=5.2,t=0,score=0,against=0,status='playing',message='Sweep the puck into the far goal',lastAction=false,think=0,aimX=0,aimZ=-6.3,stuck=0;
  function reset(serving){puck.position.set(0,.36,0);vx=serving%2?2.8:-2.8;vz=serving>0?5.2:-5.2}
  function contact(p,dx,dz,power){
@@ -73,31 +88,88 @@ function hockey(ctx){
    if(score>=5||against>=5||t>=65){status=score>against?'won':'lost';message=status==='won'?'MATCH WON':'MATCH OVER';emit(status==='won'?'win':'lose')}
    lastAction=!!input.action;
   }
-  camera.position.set(0,24,15);camera.lookAt(0,0,0);return snap();
+  puckShadow.position.x=puck.position.x;puckShadow.position.z=puck.position.z;camera.position.set(0,24,15);camera.lookAt(0,0,0);return snap();
  }
  return {step};
 }
 function bowling(ctx){
  const {scene,camera,emit=()=>{}}=ctx;stage(ctx,0x202d3a);
- box(scene,24,.3,34,0x243242,0,-.45,-3);
- for(let i=0;i<15;i++){box(scene,.65,.13,24.8,i%2?0xc9a877:0xd4b38a,(i-7)*.65,-.02,-2.5);}
- for(const side of [-1,1]){
-  box(scene,.9,.08,25.5,0x253a4e,side*5.33,-.10,-2.5);
-  box(scene,.19,.53,25.6,0x5c6d7b,side*5.82,.14,-2.5);
+ // A compact bowling center: maple approach, recessed pinsetter, runway lights and side lanes.
+ const laneMaterial=mapleSurface(),gutter=std(0x142027,.38,.4),steel=std(0x5c7078,.55,.37);
+ const wall=std(0x485360,.12,.78),trim=std(0x9eacaa,.55,.38),dark=std(0x17242d,.13,.77);
+ box(scene,40,.30,40,aggregateSurface(0x2d353b,{roughness:.92,repeat:10}),0,-.45,-3);
+ for(const x of [-11.8,0,11.8]){
+  const lane=box(scene,9.75,.13,24.8,laneMaterial,x,-.02,-2.5);lane.name=x===0?'maple-lane':'adjacent-lane';
+  box(scene,9.75,.13,8.3,laneMaterial,x,-.02,14.05);
+  for(const side of [-1,1]){
+   box(scene,.88,.1,25.7,gutter,x+side*5.33,-.09,-2.5);
+   box(scene,.88,.12,25.7,steel,x+side*5.33,-.17,-2.5);
+   box(scene,.16,.39,25.8,trim,x+side*5.78,.12,-2.5);
+  }
+  box(scene,9.75,.028,.10,dark,x,.062,8.6);
  }
- box(scene,9.7,.035,.12,basic(0xf8e0a8),0,.065,8.6);
- for(let i=-3;i<=3;i++){box(scene,.09,.026,.6,0x665046,i*.9,.055,3);box(scene,.10,.026,.12,0x665046,i*.9,.055,-2)}
- box(scene,10.8,3.7,.6,0x192c3e,0,1.8,-15.4);
- box(scene,10.8,.15,.1,basic(0x8ddbe5),0,3.15,-14.99);
- const actor=sphere(scene,.43,std(0x274f85,.30,.20),0,.435,9.6);actor.name='player';
+ const decor=new THREE.Group();scene.add(decor);
+ // Back wall with the pin chamber beneath a recessed canopy. No geometry obstructs the ball.
+ box(decor,40,8.6,.45,wall,0,4.05,-16.3);
+ box(decor,40,.20,37,std(0x4b5359,.01,.83),0,8.45,-1);
+ for(const x of [-11.8,0,11.8]){
+  box(decor,10.5,2.75,.85,dark,x,3.62,-15.25);
+  box(decor,10,.25,.08,wall,x,4.6,-14.77);
+  box(decor,8,.78,.085,std(0x26394a,.25,.55),x,4.03,-14.75);
+  box(decor,10.6,.21,.95,trim,x,2.22,-15.0);
+  box(decor,10.5,.095,.16,basic(0xb0edf2),x,2.38,-14.76);
+  box(decor,.36,2.18,.62,wall,x-5.15,1.09,-15.05);
+  box(decor,.36,2.18,.62,wall,x+5.15,1.09,-15.05);
+  box(decor,8.4,.22,.76,dark,x,.02,-15.56);
+  // Brushed side returns and pinsetter casing.
+  for(const side of [-1,1]){
+   box(decor,.27,.26,2.5,steel,x+side*4.95,.33,-13.8);
+   box(decor,2.8,.11,.12,trim,x+side*2.7,3.13,-14.79);
+  }
+  for(let j=0;j<5;j++)box(decor,1.44,.057,.07,steel,x-3.2+j*1.6,3.75,-14.80);
+ }
+ const carpet=aggregateSurface(0x2b363e,{repeat:4,bump:.012});
+ for(const sx of [-1,1]){
+  box(decor,1.1,.1,37,carpet,sx*18.3,-.01,-1);
+  box(decor,.4,8.6,37,wall,sx*19,4.05,-1);
+   for(let z=-14;z<16;z+=5){box(decor,.62,8.4,.42,trim,sx*18.64,4.0,z);box(decor,.12,2.3,3.5,dark,sx*18.69,5.1,z+2.1);}
+  box(decor,.15,.14,37,trim,sx*18.76,.36,-1);
+  box(decor,.12,.10,37,basic(0xdfbd83),sx*18.73,3.8,-1);
+ }
+ // Ceiling luminaires stop short of the camera to keep portrait and replay views unobstructed.
+ const light=basic(0xffe1b7);
+ for(let z=-13;z<12;z+=5){
+  box(decor,39,.38,.32,wall,0,8.1,z);
+  for(const x of [-11.8,0,11.8]){
+   box(decor,7.5,.16,.66,dark,x,7.6,z);
+   box(decor,7.1,.055,.36,light,x,7.49,z);
+   for(const sx of [-1,1])box(decor,.08,.52,.08,trim,x+sx*3.15,7.92,z);
+  }
+ }
+ bakeParts(decor,'bowling-hall-detail');
+ for(let i=-3;i<=3;i++){
+  box(scene,.08,.018,.31,dark,i*.82,.055,3.1-Math.abs(i)*.13);
+  const point=obj(scene,new THREE.ConeGeometry(.09,.16,3),dark,i*.82,.060,2.86-Math.abs(i)*.13);point.rotation.x=-Math.PI/2;point.scale.y=.12;
+  box(scene,.085,.019,.095,dark,i*.82,.055,-2);
+ }
+ const actor=obj(scene,new THREE.SphereGeometry(.43,24,16),marbleBall(),0,.435,9.6);actor.name='player';
+ const holes=std(0x0b1521,.05,.9);
+ for(const [x,z] of [[-.17,-.08],[.1,-.11],[.01,.19]]){
+   const n=new THREE.Vector3(x,.38,z).normalize(),hole=obj(actor,new THREE.CircleGeometry(.055,12),holes);
+   hole.position.copy(n.clone().multiplyScalar(.431));hole.quaternion.setFromUnitVectors(new THREE.Vector3(0,0,1),n);
+ }
+ const ballShadow=contactShadow(scene,1.55,1.55,.56);ballShadow.name='bowling-ball-shadow';ballShadow.position.set(0,.07,actor.position.z);
  const arrow=new THREE.Group();arrow.position.set(0,.07,7.5);scene.add(arrow);
- for(let i=0;i<9;i++)box(arrow,.09,.028,.37,basic(0x2e7990),0,0,-i*.65);
- const pins=[];
+ for(let i=0;i<9;i++)box(arrow,.064,.018,.32,basic(0x12778e),0,0,-i*.65);
+ const pins=[],porcelain=std(0xf5eee0,.03,.27),stripe=std(0xb32e2b,.05,.31);
+ const profile=[[.08,.015],[.116,.035],[.15,.095],[.187,.20],[.19,.33],[.173,.43],[.135,.53],[.091,.62],[.069,.71],[.078,.77],[.106,.83],[.112,.88],[.098,.935],[.061,.968],[0,.98]];
+ const pinGeometry=new THREE.LatheGeometry(profile.map(([r,y])=>new THREE.Vector2(r,y)),24);
  for(let row=0;row<4;row++)for(let column=0;column<=row;column++){
   const g=new THREE.Group();const x=(column-row/2)*.66,z=-10.5-row*.65;g.position.set(x,0,z);scene.add(g);
-  const body=sphere(g,.20,0xfaf4e7,0,.34,0);body.scale.set(.89,1.7,.89);
-  cyl(g,.094,.12,.25,0xfaf4e7,0,.62,0);sphere(g,.12,0xfaf4e7,0,.83,0);cyl(g,.104,.105,.07,0xb94a48,0,.66,0);
-  pins.push({g,x,z,fallen:false,vx:0,vz:0,fall:0});
+  const pin=obj(g,pinGeometry,porcelain);pin.name='pin-profile';
+  cyl(g,.086,.098,.031,stripe,0,.641,0);cyl(g,.074,.079,.029,stripe,0,.693,0);
+  const shadow=contactShadow(scene,.90,.90,.34);shadow.position.set(x,.069,z);
+  pins.push({g,x,z,fallen:false,vx:0,vz:0,fall:0,shadow});
  }
  let score=0,balls=0,t=0,power=.58,status='playing',message='Aim · set power · roll',mode='aim',rollTime=0,dx=0,v=0,lastAction=false,downBefore=0;
  const count=()=>pins.filter(p=>p.fallen).length;
@@ -107,7 +179,7 @@ function bowling(ctx){
   const n=count(),hit=n-downBefore;score+=hit;balls++;emit(hit>0?'score':'hit');
   message=hit>0?`${hit} PIN${hit===1?'':'S'} DOWN`:'Gutter — adjust aim';
   if(balls%2===0||n===10){resetPins();}else{downBefore=n;for(const p of pins)if(p.fallen)p.g.visible=false;}
-  actor.position.set(0,.435,9.6);arrow.visible=true;mode='aim';rollTime=0;
+  actor.position.set(0,.435,9.6);actor.rotation.set(0,0,0);arrow.visible=true;mode='aim';rollTime=0;
   if(balls>=10){status=score>=26?'won':'lost';message=status==='won'?'TARGET CLEARED':'ROUND COMPLETE';emit(status==='won'?'win':'lose');}
  }
  function snap(){return {score,progress:clamp(balls/10,0,1),status,primary:`PINS ${score}`,secondary:`FRAME ${Math.min(5,1+Math.floor(balls/2))}/5 · POWER ${Math.round(power*100)}%`,message}}
@@ -136,13 +208,18 @@ function bowling(ctx){
    if(t>110&&status==='playing'){status='lost';message='Time expired';emit('lose')}
    lastAction=!!input.action;
   }
-  camera.position.set(actor.position.x*.14,14.5,20);camera.lookAt(0,.15,-2.6);return snap();
+  ballShadow.position.x=actor.position.x;ballShadow.position.z=actor.position.z;
+  for(const p of pins){p.shadow.visible=p.g.visible;p.shadow.position.x=p.g.position.x;p.shadow.position.z=p.g.position.z;}
+  const camZ=mode==='aim'?18.8:Math.max(-5.4,actor.position.z+8.8),camY=mode==='aim'?6.9:5.2;
+  const target=new THREE.Vector3(actor.position.x*.16,camY,camZ);
+  if(dt===0)camera.position.copy(target);else camera.position.lerp(target,Math.min(1,dt*5));
+  camera.lookAt(actor.position.x*.08,.55,Math.max(-12.6,actor.position.z-10));return snap();
  }
  return {step};
 }
 function runner(ctx){
  const {scene,camera,emit=()=>{},rng=Math.random}=ctx;stage(ctx,0xd2aa94,125);
- box(scene,15,.4,160,0x354956,0,-.2,-55);
+ box(scene,15,.4,160,aggregateSurface(0x354956,{repeat:18,roughness:.93,bump:.035}),0,-.2,-55);
  for(const s of [-1,1]){box(scene,.32,.34,158,0xe8e4d6,s*7,.14,-55);box(scene,.08,.015,158,basic(0xf9bb76),s*6.5,.02,-55);}
  const stripes=[];
  for(let i=0;i<38;i++){const z=4-i*5;const g=new THREE.Group();g.position.z=z;scene.add(g);for(const x of [-2.33,2.33])box(g,.095,.02,2.1,0x93a1a0,x,.03,0);stripes.push({g,z});}
@@ -152,12 +229,20 @@ function runner(ctx){
    for(let k=0;k<h-2;k+=2.4)box(g,3.8,.30,.03,basic(i%3?0x8fc0bf:0xe9ce91),0,k-1,2.48);
  }
  const actor=new THREE.Group();actor.name='player';scene.add(actor);
- box(actor,.66,.76,.38,0xf06c46,0,1.18,0);
- sphere(actor,.28,0xd0a585,0,1.88,-.01);sphere(actor,.30,0x283b4b,0,2.0,-.01).scale.y=.45;
+ const cloth=std(0xc95e35,.02,.79),skin=std(0xc19671,.0,.75),hair=std(0x241f1b,0,.92),pants=std(0x263846,.04,.84);
+ const torso=obj(actor,new THREE.CapsuleGeometry(.32,.43,5,12),cloth,0,1.18,0);torso.scale.z=.67;
+ box(actor,.56,.06,.39,pants,0,.86,0);
+ cyl(actor,.105,.12,.16,skin,0,1.65,0);
+ const head=sphere(actor,.249,skin,0,1.89,-.01);head.scale.set(.84,1.16,.93);
+ const cap=sphere(actor,.25,hair,0,2.025,-.015);cap.scale.set(.91,.52,.98);
+ for(const side of [-1,1])sphere(actor,.052,skin,side*.214,1.89,-.01);
+ sphere(actor,.057,skin,0,1.873,-.225);
+ const pack=box(actor,.47,.56,.24,std(0x292f34,.05,.8),0,1.25,.24);pack.rotation.x=.06;
+ for(const side of [-1,1])box(actor,.053,.51,.035,std(0xd1a46a,.03,.75),side*.20,1.22,-.165);
  const legs=[],arms=[];
  for(const side of [-1,1]){
-  const leg=new THREE.Group();leg.position.set(side*.18,.80,0);actor.add(leg);box(leg,.23,.60,.24,0x293b4d,0,-.3,0);box(leg,.26,.14,.39,0xeee7d9,0,-.65,-.07);legs.push(leg);
-  const arm=new THREE.Group();arm.position.set(side*.43,1.44,0);actor.add(arm);box(arm,.15,.60,.18,0xe0ac87,0,-.24,0);arms.push(arm);
+  const leg=new THREE.Group();leg.position.set(side*.18,.80,0);actor.add(leg);obj(leg,new THREE.CapsuleGeometry(.125,.37,4,10),pants,0,-.27,0);box(leg,.25,.12,.36,std(0xece5d6,.02,.72),0,-.65,-.07);box(leg,.26,.05,.38,std(0x343337,.03,.85),0,-.717,-.07);legs.push(leg);
+  const arm=new THREE.Group();arm.position.set(side*.43,1.44,0);actor.add(arm);obj(arm,new THREE.CapsuleGeometry(.105,.21,4,10),cloth,0,-.09,0);obj(arm,new THREE.CapsuleGeometry(.078,.20,4,10),skin,0,-.32,0);sphere(arm,.092,skin,0,-.49,0);arms.push(arm);
  }
  const obstacles=[],collectibles=[];
  const lanes=[-4.6,0,4.6];

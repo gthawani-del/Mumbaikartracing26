@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import {aggregateSurface,contactShadow,bakeParts} from './arena-casual-art.js';
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const M=(color,e=0)=>new THREE.MeshStandardMaterial({color,emissive:e,emissiveIntensity:.65,roughness:.63,metalness:.2});
 const B=c=>new THREE.MeshBasicMaterial({color:c});
@@ -9,12 +10,63 @@ const ring=(p,m,r,t,x=0,y=0,z=0)=>mesh(p,new THREE.TorusGeometry(r,t,8,36),m,x,y
 function model(scene,mode,color){
  const p=new THREE.Group();scene.add(p);let m=M(color),dark=M(0x182a32),hi=B(color),glass=M(0x8bd5d9,0x0f4b60);
  if(mode==='tank-combat'){
-  box(p,dark,2.9,.7,3.55,0,.4);box(p,m,2.1,.8,3.1,0,.85);
-  for(const x of [-1.27,1.27]){box(p,M(0x303838),.64,.7,3.9,x,.46);
-   for(let z=-1.4;z<1.6;z+=.47){const wheel=cy(p,dark,.31,.31,.22,x,.43,z);wheel.rotation.z=Math.PI/2;box(p,M(0x69736c),.65,.11,.18,x,.83,z);}
+  // Original tracked armored vehicle, with bevelled glacis, separate turret and running gear.
+  const friendly=color===0xe8e19a, painted=M(friendly?0x7c8661:0x7c5141), panel=M(friendly?0x8d9273:0x885b46), tire=M(0x252925), steel=M(0x626964), black=M(0x171b19);
+  painted.roughness=.75;panel.roughness=.67;steel.roughness=.48;steel.metalness=.65;
+  const hull=new THREE.Group();hull.name='armored-hull';p.add(hull);
+  const hullG=new THREE.BoxGeometry(2.42,.68,3.78);
+  const pos=hullG.attributes.position;for(let i=0;i<pos.count;i++){
+   const y=pos.getY(i)>0,x=pos.getX(i),z=pos.getZ(i);
+   if(y){pos.setX(i,x*.91);pos.setZ(i,z<0?z*.71:z*.89)}
+  }hullG.computeVertexNormals();
+  mesh(hull,hullG,painted,0,.89,0);
+  box(hull,black,2.31,.35,3.54,0,.40,0);
+  box(hull,panel,2.0,.16,1.18,0,1.25,1.10);
+  for(let j=0;j<6;j++)box(hull,black,1.55,.024,.075,0,1.345,.81+j*.13);
+  box(hull,panel,2.48,.14,.34,0,.84,-1.67);box(hull,steel,1.92,.19,.12,0,.77,1.86);
+  for(const a of [-1,1]){
+   box(hull,painted,.32,.14,3.65,a*1.16,1.13,0);
+   box(hull,black,.12,.05,.83,a*.98,1.338,-.9);
+   box(hull,steel,.14,.14,.30,a*.79,.72,-1.88);
+   box(hull,M(0xf4ca8a),.24,.13,.06,a*.82,1.0,-1.68);
   }
-  cy(p,m,.86,1.05,.64,0,1.47,.1);const cannon=cy(p,m,.14,.22,2.12,0,1.55,-1.45);cannon.rotation.x=Math.PI/2;
-  box(p,hi,.19,.11,.22,0,1.53,-2.55);
+  bakeParts(hull,'hull-component');
+  for(const x of [-1.25,1.25]){
+   const track=new THREE.Group();track.name='road-track';track.position.x=x;p.add(track);
+   const shape=new THREE.Shape();shape.moveTo(-1.55,-.42);shape.lineTo(1.55,-.42);
+   shape.quadraticCurveTo(1.96,-.42,1.96,0);shape.quadraticCurveTo(1.96,.42,1.55,.42);shape.lineTo(-1.55,.42);
+   shape.quadraticCurveTo(-1.96,.42,-1.96,0);shape.quadraticCurveTo(-1.96,-.42,-1.55,-.42);
+   const band=mesh(track,new THREE.ExtrudeGeometry(shape,{depth:.44,bevelEnabled:false,curveSegments:6}),tire,-.22,.49,0);band.rotation.y=Math.PI/2;
+   for(let j=0;j<7;j++){
+    const z=-1.46+j*.486;const out=Math.sign(x)*.25;
+    const wheel=cy(track,steel,.32,.32,.15,out,.48,z);wheel.rotation.z=Math.PI/2;
+    const rim=cy(track,black,.20,.20,.17,out,.48,z);rim.rotation.z=Math.PI/2;
+    const hub=cy(track,steel,.085,.085,.22,out,.48,z);hub.rotation.z=Math.PI/2;
+   }
+   for(let j=0;j<16;j++){
+    const z=-1.65+j*.22;box(track,steel,.50,.065,.14,0,.94,z);box(track,tire,.50,.06,.12,0,.04,z);
+   }
+   for(const e of [-1,1])for(let j=0;j<5;j++){
+    const a=-Math.PI/2+j*Math.PI/4;
+    const tread=box(track,steel,.50,.063,.16,0,.49+.42*Math.sin(a),e*(1.55+.42*Math.cos(a)));
+    tread.rotation.x=e*a;
+   }
+   bakeParts(track,'track-component');
+  }
+  const turret=new THREE.Group();turret.name='turret-armor';p.add(turret);
+  cy(turret,black,.74,.81,.14,0,1.34,.06);
+  const t=mesh(turret,new THREE.CylinderGeometry(.72,1.04,.57,8),painted,0,1.65,.08);t.rotation.y=Math.PI/8;
+  box(turret,panel,1.35,.18,1.16,0,1.98,.03);box(turret,painted,.64,.36,.56,0,1.67,-.78);
+  cy(turret,black,.24,.24,.06,-.37,2.10,.19);cy(turret,steel,.28,.28,.085,-.37,2.16,.19);
+  box(turret,black,.29,.18,.27,.42,2.10,-.25);box(turret,glass,.17,.11,.05,.42,2.1,-.409);
+  const cannon=cy(turret,steel,.108,.152,1.91,0,1.72,-1.64);cannon.rotation.x=Math.PI/2;
+  const sleeve=cy(turret,painted,.19,.22,.51,0,1.72,-1.09);sleeve.rotation.x=Math.PI/2;
+  const muzzle=cy(turret,black,.15,.15,.24,0,1.72,-2.61);muzzle.rotation.x=Math.PI/2;
+  const cap=cy(turret,black,.105,.105,.028,0,1.72,-2.745);cap.rotation.x=Math.PI/2;
+  box(turret,steel,.012,.67,.012,.61,2.25,.44);
+  for(const x of [-.47,.47])box(turret,hi,.28,.075,.012,x,1.92,-.57);
+  bakeParts(turret,'turret-component');
+  const shadow=contactShadow(p,4.2,5.5,.62);shadow.position.set(.12,.022,.23);
  }else if(mode==='robot-combat'){
   box(p,dark,1.35,.55,1.05,0,.39);box(p,m,1.7,1.9,.94,0,1.65);
   box(p,glass,1.08,.57,.32,0,2.62,-.37);box(p,hi,.8,.09,.08,0,2.65,-.57);
@@ -38,8 +90,12 @@ function model(scene,mode,color){
   for(const x of [-1.25,1.25]){const motor=cy(p,dark,.52,.52,1.15,x,1.12,.65);motor.rotation.x=Math.PI/2;ring(p,hi,.46,.09,x,1.12,1.25);box(p,m,.63,.22,1.85,x,.95,.12)}
   const glow=ring(p,B(0x6af1f0),1.88,.08,0,.31,0);glow.rotation.x=Math.PI/2;
  }
- // Thin colored ground ring differentiates actors at camera height.
- const r=ring(p,hi,2.12,.045,0,.08,0);r.rotation.x=Math.PI/2;
+ if(mode!=='tank-combat'){
+  const shadow=contactShadow(p,mode==='robot-combat'?3.2:4.1,mode==='demolition-derby'?5.1:4.3,.51);
+  shadow.position.y=.024;
+ }
+ // Thin identification ring remains a tactical readability cue.
+ const r=ring(p,hi,2.12,.026,0,.08,0);r.rotation.x=Math.PI/2;
  return p;
 }
 export function createGame({scene,camera,emit,rng},spec){
@@ -47,19 +103,53 @@ export function createGame({scene,camera,emit,rng},spec){
  const theme=hover?{sky:0x0b475d,ground:0x126583,line:0x56bad1,wall:0x214b58}:robot?{sky:0x171d35,ground:0x323b58,line:0x7685bd,wall:0x432e61}:derby?{sky:0x754b30,ground:0x605d53,line:0xbba375,wall:0x715141}:{sky:0x9c9d7b,ground:0x827b5e,line:0xa7a186,wall:0x4f5c45};
  scene.background=new THREE.Color(theme.sky);scene.fog=new THREE.Fog(theme.sky,65,130);
  scene.add(new THREE.HemisphereLight(0xd5ebff,0x584d48,2.3));const sun=new THREE.DirectionalLight(0xffdcac,2.6);sun.position.set(-10,18,8);scene.add(sun);
- const floor=mesh(scene,new THREE.PlaneGeometry(160,160),M(theme.ground),0,-.025,0);floor.rotation.x=-Math.PI/2;
- const grid=new THREE.GridHelper(64,16,theme.line,theme.line);grid.position.y=.015;scene.add(grid);
- const wallM=M(theme.wall),edge=B(hover?0x48d5f1:robot?0xaf85ff:0xf5c368),walls=new THREE.Group();scene.add(walls);
+ const floor=mesh(scene,new THREE.PlaneGeometry(160,160),aggregateSurface(theme.ground,{repeat:26,roughness:.84,bump:.042}),0,-.025,0);floor.name='arena-ground';floor.rotation.x=-Math.PI/2;
+ if(robot||hover){const grid=new THREE.GridHelper(64,16,theme.line,theme.line);grid.position.y=.015;scene.add(grid);}
+ else {
+  // Interrupted boundary paint and concrete drainage stripes, not a debug grid.
+  const marks=new THREE.Group();scene.add(marks);const paint=M(0xc6be9c);
+  for(let i=-27;i<=27;i+=6)for(const a of [-1,1]){
+    box(marks,paint,2.8,.012,.13,i,.002,a*28);box(marks,paint,.13,.012,2.8,a*28,.002,i);
+  }
+  bakeParts(marks,'paint-markings');
+ }
+ const wallM=aggregateSurface(theme.wall,{repeat:2,bump:.023}),edge=B(hover?0x48d5f1:robot?0xaf85ff:0xf5c368),walls=new THREE.Group();scene.add(walls);
  for(const s of [-1,1]){
   box(walls,wallM,1,1.4,64,s*32,.7,0);box(walls,edge,.16,.1,64,s*31.44,.82,0);
   box(walls,wallM,64,1.4,1,0,.7,s*32);box(walls,edge,64,.1,.16,0,.82,s*31.44);
+ }
+ // Perimeter infrastructure is decorative only; gameplay bounds remain unchanged.
+ if(!hover){
+  const scenery=new THREE.Group();scene.add(scenery);
+  const concrete=aggregateSurface(robot?0x384553:0x888473,{repeat:3,bump:.025}),
+    steel=M(0x4c5351),roof=M(robot?0x3b4450:0x544d42),panel=M(0x343a35);
+  for(let j=0;j<8;j++){
+   let x=-30+j*8.7;
+   const h=3.2+(j%3)*.9;
+   box(scenery,concrete,7.3,h,5.4,x,h/2,-38);
+   box(scenery,roof,7.7,.18,5.7,x,h+.06,-38);
+   box(scenery,panel,2.7,2.3,.12,x,1.32,-35.24);
+   for(let k=0;k<5;k++)box(scenery,steel,2.69,.055,.08,x,.44+k*.36,-35.16);
+  }
+  for(const side of [-1,1])for(let j=0;j<9;j++){
+   const z=-30+j*7.5;box(scenery,steel,.19,2.65,.19,side*32.9,1.7,z);
+   box(scenery,concrete,.73,.30,1.12,side*32.9,.15,z);
+  }
+  for(const side of [-1,1])for(const y of [1.9,2.6])box(scenery,steel,.075,.075,65,side*32.9,y,0);
+  bakeParts(scenery,'industrial-perimeter');
  }
  const obstacle=[];
  if(!derby){
   for(const [x,z] of [[-13,-12],[13,-12],[-14,8],[14,8]]){
    const o=hover?cy(scene,M(0x4a817b),3.3,4.3,1.0,x,.35,z):box(scene,wallM,4,2.7,4,x,1.35,z);
    if(hover){const r=ring(scene,edge,3.0,.09,x,.89,z);r.rotation.x=Math.PI/2}
-   else box(scene,edge,3.95,.1,.3,x,2.75,z);
+   else {
+    box(scene,edge,3.95,.1,.3,x,2.75,z);
+    const detail=new THREE.Group();scene.add(detail);const frame=M(0x504d43);
+    for(const side of [-1,1]){box(detail,frame,.12,2.62,4.08,x+side*1.98,1.37,z);box(detail,frame,4.08,.14,.13,x,.15,z+side*2.02);}
+    box(detail,frame,4.07,.10,4.07,x,2.73,z);bakeParts(detail,'obstacle-trim');
+    const shadow=contactShadow(scene,5.3,5.3,.34);shadow.position.set(x+.35,.026,z+.35);
+   }
    obstacle.push({x,z,r:hover?4.5:2.7});
   }
  }else{
@@ -146,7 +236,9 @@ export function createGame({scene,camera,emit,rng},spec){
    else if(bots.every(b=>b.dead)){status='won';msg='Arena cleared!'}
    else if(elapsed>=90){status='lost';msg='Time expired.'}
   }
-  camera.position.set(player.position.x*.68,22,player.position.z*.68+18);camera.lookAt(player.position.x*.72,.25,player.position.z*.72-5);
+  if(mode==='tank-combat'){
+   camera.position.set(player.position.x*.9,12.5,player.position.z*.91+13.1);camera.lookAt(player.position.x*.92,.65,player.position.z*.91-7.8);
+  }else{camera.position.set(player.position.x*.68,22,player.position.z*.68+18);camera.lookAt(player.position.x*.72,.25,player.position.z*.72-5);}
   const eliminated=bots.filter(b=>b.dead).length;
   return {score,progress:eliminated/count,status,primary:'Rivals '+eliminated+'/'+count,secondary:'Hull '+Math.max(0,Math.ceil(health))+'% • '+Math.max(0,Math.ceil(90-elapsed))+'s',message:msg||'Clear the arena'};
  }
