@@ -1,0 +1,1136 @@
+[
+  {
+    "project_id": "arcade-3d-neon-bike",
+    "name": "Neon Breaker",
+    "schema_version": "1.3",
+    "mode": "BUILD",
+    "current_stage": "QA",
+    "status": "browser verified, physical QA pending",
+    "decisions": {
+      "engine": "Three.js/WebGL2",
+      "target": "desktop and mobile browser",
+      "scope": "one playable round or original native race",
+      "physicalDevice": "pending, user-approved push exception"
+    },
+    "bindings": {
+      "repository": "gthawani-del/Mumbaikartracing26",
+      "route": "/arcade/play.html?game=neon-bike"
+    },
+    "assets": {
+      "provenance": "original procedural geometry",
+      "cover": "public/arcade-covers/neon-bike.webp"
+    },
+    "issues": [
+      "physical phone and human-play feel unverified"
+    ],
+    "qa": {
+      "simulation": "npm test",
+      "browser": "docs/arcade-racing-browser-qa.json",
+      "physicalDevice": "PENDING"
+    },
+    "release": {
+      "approval": "user approved main push following browser verification",
+      "rollback": "revert arcade commit"
+    },
+    "lessons": [
+      "reuse control inventory",
+      "physical tests distinct from synthetic browser input"
+    ],
+    "baseline": "new game",
+    "scope": "20-game collection",
+    "acceptance": {
+      "playableRound": true,
+      "mobileEmulation": true,
+      "physicalDevice": "PENDING"
+    },
+    "rendering": {
+      "style": "stylized",
+      "runtimeEvidence": "public/arcade-covers/neon-bike.webp"
+    },
+    "components": [
+      "shared runtime",
+      "shared controls",
+      "HUD"
+    ],
+    "evidence": [
+      "public/arcade-covers/neon-bike.webp"
+    ]
+  },
+  {
+    "project_id": "arcade-3d-formula",
+    "name": "Apex Formula",
+    "schema_version": "1.3",
+    "mode": "BUILD",
+    "current_stage": "QA",
+    "status": "browser verified, physical QA pending",
+    "decisions": {
+      "engine": "Three.js/WebGL2",
+      "target": "desktop and mobile browser",
+      "scope": "one playable round or original native race",
+      "physicalDevice": "pending, user-approved push exception"
+    },
+    "bindings": {
+      "repository": "gthawani-del/Mumbaikartracing26",
+      "route": "/arcade/play.html?game=formula"
+    },
+    "assets": {
+      "provenance": "original procedural geometry",
+      "cover": "public/arcade-covers/formula.webp"
+    },
+    "issues": [
+      "physical phone and human-play feel unverified"
+    ],
+    "qa": {
+      "simulation": "npm test",
+      "browser": "docs/arcade-racing-browser-qa.json",
+      "physicalDevice": "PENDING"
+    },
+    "release": {
+      "approval": "user approved main push following browser verification",
+      "rollback": "revert arcade commit"
+    },
+    "lessons": [
+      "reuse control inventory",
+      "physical tests distinct from synthetic browser input"
+    ],
+    "baseline": "new game",
+    "scope": "20-game collection",
+    "acceptance": {
+      "playableRound": true,
+      "mobileEmulation": true,
+      "physicalDevice": "PENDING"
+    },
+    "rendering": {
+      "style": "stylized",
+      "runtimeEvidence": "public/arcade-covers/formula.webp"
+    },
+    "components": [
+      "shared runtime",
+      "shared controls",
+      "HUD"
+    ],
+    "evidence": [
+      "public/arcade-covers/formula.webp"
+    ]
+  },
+  {
+    "project_id": "arcade-3d-mumbai-street",
+    "name": "Mumbai Street Racing",
+    "schema_version": "1.3",
+    "mode": "UPGRADE",
+    "current_stage": "QA",
+    "status": "browser verified, physical QA pending",
+    "decisions": {
+      "engine": "Three.js/WebGL2",
+      "target": "desktop and mobile browser",
+      "scope": "one playable round or original native race",
+      "physicalDevice": "pending, user-approved push exception"
+    },
+    "bindings": {
+      "repository": "gthawani-del/Mumbaikartracing26",
+      "route": "/marine-drive.html?race=1"
+    },
+    "assets": {
+      "provenance": "preserved native assets",
+      "cover": "public/arcade-covers/mumbai-street.webp"
+    },
+    "issues": [
+      "physical phone and human-play feel unverified"
+    ],
+    "qa": {
+      "simulation": "npm test",
+      "browser": "docs/arcade-port-audit.md",
+      "physicalDevice": "PENDING"
+    },
+    "release": {
+      "approval": "user approved main push following browser verification",
+      "rollback": "revert arcade commit"
+    },
+    "lessons": [
+      "reuse control inventory",
+      "physical tests distinct from synthetic browser input"
+    ],
+    "baseline": "f2b1dadd90a5297716eaa2d0cdaa00d769e90da7",
+    "scope": "20-game collection",
+    "acceptance": {
+      "playableRound": true,
+      "mobileEmulation": true,
+      "physicalDevice": "PENDING"
+    },
+    "rendering": {
+      "style": "stylized",
+      "runtimeEvidence": "public/arcade-covers/mumbai-street.webp"
+    },
+    "components": [
+      "native controls"
+    ],
+    "evidence": [
+      "public/arcade-covers/mumbai-street.webp"
+    ]
+  },
+  {
+    "project_id": "arcade-3d-kart-racing",
+    "name": "Sea Link Kart Sprint",
+    "schema_version": "1.3",
+    "mode": "UPGRADE",
+    "current_stage": "QA",
+    "status": "browser verified, physical QA pending",
+    "decisions": {
+      "engine": "Three.js/WebGL2",
+      "target": "desktop and mobile browser",
+      "scope": "one playable round or original native race",
+      "physicalDevice": "pending, user-approved push exception"
+    },
+    "bindings": {
+      "repository": "gthawani-del/Mumbaikartracing26",
+      "route": "/sea-link-cinematic/"
+    },
+    "assets": {
+      "provenance": "preserved native assets",
+      "cover": "public/arcade-covers/kart-racing.webp"
+    },
+    "issues": [
+      "physical phone and human-play feel unverified"
+    ],
+    "qa": {
+      "simulation": "npm test",
+      "browser": "docs/arcade-port-audit.md",
+      "physicalDevice": "PENDING"
+    },
+    "release": {
+      "approval": "user approved main push following browser verification",
+      "rollback": "revert arcade commit"
+    },
+    "lessons": [
+      "reuse control inventory",
+      "physical tests distinct from synthetic browser input"
+    ],
+    "baseline": "f2b1dadd90a5297716eaa2d0cdaa00d769e90da7",
+    "scope": "20-game collection",
+    "acceptance": {
+      "playableRound": true,
+      "mobileEmulation": true,
+      "physicalDevice": "PENDING"
+    },
+    "rendering": {
+      "style": "stylized",
+      "runtimeEvidence": "public/arcade-covers/kart-racing.webp"
+    },
+    "components": [
+      "native controls"
+    ],
+    "evidence": [
+      "public/arcade-covers/kart-racing.webp"
+    ]
+  },
+  {
+    "project_id": "arcade-3d-downhill-cycling",
+    "name": "Urban Downhill",
+    "schema_version": "1.3",
+    "mode": "UPGRADE",
+    "current_stage": "QA",
+    "status": "browser verified, physical QA pending",
+    "decisions": {
+      "engine": "Three.js/WebGL2",
+      "target": "desktop and mobile browser",
+      "scope": "one playable round or original native race",
+      "physicalDevice": "pending, user-approved push exception"
+    },
+    "bindings": {
+      "repository": "gthawani-del/Mumbaikartracing26",
+      "route": "/urban-downhill/"
+    },
+    "assets": {
+      "provenance": "preserved native assets",
+      "cover": "public/arcade-covers/downhill-cycling.webp"
+    },
+    "issues": [
+      "physical phone and human-play feel unverified"
+    ],
+    "qa": {
+      "simulation": "npm test",
+      "browser": "docs/arcade-port-audit.md",
+      "physicalDevice": "PENDING"
+    },
+    "release": {
+      "approval": "user approved main push following browser verification",
+      "rollback": "revert arcade commit"
+    },
+    "lessons": [
+      "reuse control inventory",
+      "physical tests distinct from synthetic browser input"
+    ],
+    "baseline": "f2b1dadd90a5297716eaa2d0cdaa00d769e90da7",
+    "scope": "20-game collection",
+    "acceptance": {
+      "playableRound": true,
+      "mobileEmulation": true,
+      "physicalDevice": "PENDING"
+    },
+    "rendering": {
+      "style": "stylized",
+      "runtimeEvidence": "public/arcade-covers/downhill-cycling.webp"
+    },
+    "components": [
+      "native controls"
+    ],
+    "evidence": [
+      "public/arcade-covers/downhill-cycling.webp"
+    ]
+  },
+  {
+    "project_id": "arcade-3d-fighter-jet",
+    "name": "Afterburn",
+    "schema_version": "1.3",
+    "mode": "BUILD",
+    "current_stage": "QA",
+    "status": "browser verified, physical QA pending",
+    "decisions": {
+      "engine": "Three.js/WebGL2",
+      "target": "desktop and mobile browser",
+      "scope": "one playable round or original native race",
+      "physicalDevice": "pending, user-approved push exception"
+    },
+    "bindings": {
+      "repository": "gthawani-del/Mumbaikartracing26",
+      "route": "/arcade/play.html?game=fighter-jet"
+    },
+    "assets": {
+      "provenance": "original procedural geometry",
+      "cover": "public/arcade-covers/fighter-jet.webp"
+    },
+    "issues": [
+      "physical phone and human-play feel unverified"
+    ],
+    "qa": {
+      "simulation": "npm test",
+      "browser": "docs/arcade-air-browser-qa.json",
+      "physicalDevice": "PENDING"
+    },
+    "release": {
+      "approval": "user approved main push following browser verification",
+      "rollback": "revert arcade commit"
+    },
+    "lessons": [
+      "reuse control inventory",
+      "physical tests distinct from synthetic browser input"
+    ],
+    "baseline": "new game",
+    "scope": "20-game collection",
+    "acceptance": {
+      "playableRound": true,
+      "mobileEmulation": true,
+      "physicalDevice": "PENDING"
+    },
+    "rendering": {
+      "style": "stylized",
+      "runtimeEvidence": "public/arcade-covers/fighter-jet.webp"
+    },
+    "components": [
+      "shared runtime",
+      "shared controls",
+      "HUD"
+    ],
+    "evidence": [
+      "public/arcade-covers/fighter-jet.webp"
+    ]
+  },
+  {
+    "project_id": "arcade-3d-space-shooter",
+    "name": "Orbital Siege",
+    "schema_version": "1.3",
+    "mode": "BUILD",
+    "current_stage": "QA",
+    "status": "browser verified, physical QA pending",
+    "decisions": {
+      "engine": "Three.js/WebGL2",
+      "target": "desktop and mobile browser",
+      "scope": "one playable round or original native race",
+      "physicalDevice": "pending, user-approved push exception"
+    },
+    "bindings": {
+      "repository": "gthawani-del/Mumbaikartracing26",
+      "route": "/arcade/play.html?game=space-shooter"
+    },
+    "assets": {
+      "provenance": "original procedural geometry",
+      "cover": "public/arcade-covers/space-shooter.webp"
+    },
+    "issues": [
+      "physical phone and human-play feel unverified"
+    ],
+    "qa": {
+      "simulation": "npm test",
+      "browser": "docs/arcade-air-browser-qa.json",
+      "physicalDevice": "PENDING"
+    },
+    "release": {
+      "approval": "user approved main push following browser verification",
+      "rollback": "revert arcade commit"
+    },
+    "lessons": [
+      "reuse control inventory",
+      "physical tests distinct from synthetic browser input"
+    ],
+    "baseline": "new game",
+    "scope": "20-game collection",
+    "acceptance": {
+      "playableRound": true,
+      "mobileEmulation": true,
+      "physicalDevice": "PENDING"
+    },
+    "rendering": {
+      "style": "stylized",
+      "runtimeEvidence": "public/arcade-covers/space-shooter.webp"
+    },
+    "components": [
+      "shared runtime",
+      "shared controls",
+      "HUD"
+    ],
+    "evidence": [
+      "public/arcade-covers/space-shooter.webp"
+    ]
+  },
+  {
+    "project_id": "arcade-3d-drone-race",
+    "name": "Drone Circuit",
+    "schema_version": "1.3",
+    "mode": "BUILD",
+    "current_stage": "QA",
+    "status": "browser verified, physical QA pending",
+    "decisions": {
+      "engine": "Three.js/WebGL2",
+      "target": "desktop and mobile browser",
+      "scope": "one playable round or original native race",
+      "physicalDevice": "pending, user-approved push exception"
+    },
+    "bindings": {
+      "repository": "gthawani-del/Mumbaikartracing26",
+      "route": "/arcade/play.html?game=drone-race"
+    },
+    "assets": {
+      "provenance": "original procedural geometry",
+      "cover": "public/arcade-covers/drone-race.webp"
+    },
+    "issues": [
+      "physical phone and human-play feel unverified"
+    ],
+    "qa": {
+      "simulation": "npm test",
+      "browser": "docs/arcade-air-browser-qa.json",
+      "physicalDevice": "PENDING"
+    },
+    "release": {
+      "approval": "user approved main push following browser verification",
+      "rollback": "revert arcade commit"
+    },
+    "lessons": [
+      "reuse control inventory",
+      "physical tests distinct from synthetic browser input"
+    ],
+    "baseline": "new game",
+    "scope": "20-game collection",
+    "acceptance": {
+      "playableRound": true,
+      "mobileEmulation": true,
+      "physicalDevice": "PENDING"
+    },
+    "rendering": {
+      "style": "stylized",
+      "runtimeEvidence": "public/arcade-covers/drone-race.webp"
+    },
+    "components": [
+      "shared runtime",
+      "shared controls",
+      "HUD"
+    ],
+    "evidence": [
+      "public/arcade-covers/drone-race.webp"
+    ]
+  },
+  {
+    "project_id": "arcade-3d-helicopter-rescue",
+    "name": "Sky Rescue",
+    "schema_version": "1.3",
+    "mode": "BUILD",
+    "current_stage": "QA",
+    "status": "browser verified, physical QA pending",
+    "decisions": {
+      "engine": "Three.js/WebGL2",
+      "target": "desktop and mobile browser",
+      "scope": "one playable round or original native race",
+      "physicalDevice": "pending, user-approved push exception"
+    },
+    "bindings": {
+      "repository": "gthawani-del/Mumbaikartracing26",
+      "route": "/arcade/play.html?game=helicopter-rescue"
+    },
+    "assets": {
+      "provenance": "original procedural geometry",
+      "cover": "public/arcade-covers/helicopter-rescue.webp"
+    },
+    "issues": [
+      "physical phone and human-play feel unverified"
+    ],
+    "qa": {
+      "simulation": "npm test",
+      "browser": "docs/arcade-air-browser-qa.json",
+      "physicalDevice": "PENDING"
+    },
+    "release": {
+      "approval": "user approved main push following browser verification",
+      "rollback": "revert arcade commit"
+    },
+    "lessons": [
+      "reuse control inventory",
+      "physical tests distinct from synthetic browser input"
+    ],
+    "baseline": "new game",
+    "scope": "20-game collection",
+    "acceptance": {
+      "playableRound": true,
+      "mobileEmulation": true,
+      "physicalDevice": "PENDING"
+    },
+    "rendering": {
+      "style": "stylized",
+      "runtimeEvidence": "public/arcade-covers/helicopter-rescue.webp"
+    },
+    "components": [
+      "shared runtime",
+      "shared controls",
+      "HUD"
+    ],
+    "evidence": [
+      "public/arcade-covers/helicopter-rescue.webp"
+    ]
+  },
+  {
+    "project_id": "arcade-3d-jet-ski",
+    "name": "Wake Runner",
+    "schema_version": "1.3",
+    "mode": "BUILD",
+    "current_stage": "QA",
+    "status": "browser verified, physical QA pending",
+    "decisions": {
+      "engine": "Three.js/WebGL2",
+      "target": "desktop and mobile browser",
+      "scope": "one playable round or original native race",
+      "physicalDevice": "pending, user-approved push exception"
+    },
+    "bindings": {
+      "repository": "gthawani-del/Mumbaikartracing26",
+      "route": "/arcade/play.html?game=jet-ski"
+    },
+    "assets": {
+      "provenance": "original procedural geometry",
+      "cover": "public/arcade-covers/jet-ski.webp"
+    },
+    "issues": [
+      "physical phone and human-play feel unverified"
+    ],
+    "qa": {
+      "simulation": "npm test",
+      "browser": "docs/arcade-marine-browser-qa.json",
+      "physicalDevice": "PENDING"
+    },
+    "release": {
+      "approval": "user approved main push following browser verification",
+      "rollback": "revert arcade commit"
+    },
+    "lessons": [
+      "reuse control inventory",
+      "physical tests distinct from synthetic browser input"
+    ],
+    "baseline": "new game",
+    "scope": "20-game collection",
+    "acceptance": {
+      "playableRound": true,
+      "mobileEmulation": true,
+      "physicalDevice": "PENDING"
+    },
+    "rendering": {
+      "style": "stylized",
+      "runtimeEvidence": "public/arcade-covers/jet-ski.webp"
+    },
+    "components": [
+      "shared runtime",
+      "shared controls",
+      "HUD"
+    ],
+    "evidence": [
+      "public/arcade-covers/jet-ski.webp"
+    ]
+  },
+  {
+    "project_id": "arcade-3d-speedboat",
+    "name": "Storm Runner",
+    "schema_version": "1.3",
+    "mode": "BUILD",
+    "current_stage": "QA",
+    "status": "browser verified, physical QA pending",
+    "decisions": {
+      "engine": "Three.js/WebGL2",
+      "target": "desktop and mobile browser",
+      "scope": "one playable round or original native race",
+      "physicalDevice": "pending, user-approved push exception"
+    },
+    "bindings": {
+      "repository": "gthawani-del/Mumbaikartracing26",
+      "route": "/arcade/play.html?game=speedboat"
+    },
+    "assets": {
+      "provenance": "original procedural geometry",
+      "cover": "public/arcade-covers/speedboat.webp"
+    },
+    "issues": [
+      "physical phone and human-play feel unverified"
+    ],
+    "qa": {
+      "simulation": "npm test",
+      "browser": "docs/arcade-marine-browser-qa.json",
+      "physicalDevice": "PENDING"
+    },
+    "release": {
+      "approval": "user approved main push following browser verification",
+      "rollback": "revert arcade commit"
+    },
+    "lessons": [
+      "reuse control inventory",
+      "physical tests distinct from synthetic browser input"
+    ],
+    "baseline": "new game",
+    "scope": "20-game collection",
+    "acceptance": {
+      "playableRound": true,
+      "mobileEmulation": true,
+      "physicalDevice": "PENDING"
+    },
+    "rendering": {
+      "style": "stylized",
+      "runtimeEvidence": "public/arcade-covers/speedboat.webp"
+    },
+    "components": [
+      "shared runtime",
+      "shared controls",
+      "HUD"
+    ],
+    "evidence": [
+      "public/arcade-covers/speedboat.webp"
+    ]
+  },
+  {
+    "project_id": "arcade-3d-submarine",
+    "name": "Deep Signal",
+    "schema_version": "1.3",
+    "mode": "BUILD",
+    "current_stage": "QA",
+    "status": "browser verified, physical QA pending",
+    "decisions": {
+      "engine": "Three.js/WebGL2",
+      "target": "desktop and mobile browser",
+      "scope": "one playable round or original native race",
+      "physicalDevice": "pending, user-approved push exception"
+    },
+    "bindings": {
+      "repository": "gthawani-del/Mumbaikartracing26",
+      "route": "/arcade/play.html?game=submarine"
+    },
+    "assets": {
+      "provenance": "original procedural geometry",
+      "cover": "public/arcade-covers/submarine.webp"
+    },
+    "issues": [
+      "physical phone and human-play feel unverified"
+    ],
+    "qa": {
+      "simulation": "npm test",
+      "browser": "docs/arcade-marine-browser-qa.json",
+      "physicalDevice": "PENDING"
+    },
+    "release": {
+      "approval": "user approved main push following browser verification",
+      "rollback": "revert arcade commit"
+    },
+    "lessons": [
+      "reuse control inventory",
+      "physical tests distinct from synthetic browser input"
+    ],
+    "baseline": "new game",
+    "scope": "20-game collection",
+    "acceptance": {
+      "playableRound": true,
+      "mobileEmulation": true,
+      "physicalDevice": "PENDING"
+    },
+    "rendering": {
+      "style": "stylized",
+      "runtimeEvidence": "public/arcade-covers/submarine.webp"
+    },
+    "components": [
+      "shared runtime",
+      "shared controls",
+      "HUD"
+    ],
+    "evidence": [
+      "public/arcade-covers/submarine.webp"
+    ]
+  },
+  {
+    "project_id": "arcade-3d-surfing",
+    "name": "Swell Rider",
+    "schema_version": "1.3",
+    "mode": "BUILD",
+    "current_stage": "QA",
+    "status": "browser verified, physical QA pending",
+    "decisions": {
+      "engine": "Three.js/WebGL2",
+      "target": "desktop and mobile browser",
+      "scope": "one playable round or original native race",
+      "physicalDevice": "pending, user-approved push exception"
+    },
+    "bindings": {
+      "repository": "gthawani-del/Mumbaikartracing26",
+      "route": "/arcade/play.html?game=surfing"
+    },
+    "assets": {
+      "provenance": "original procedural geometry",
+      "cover": "public/arcade-covers/surfing.webp"
+    },
+    "issues": [
+      "physical phone and human-play feel unverified"
+    ],
+    "qa": {
+      "simulation": "npm test",
+      "browser": "docs/arcade-marine-browser-qa.json",
+      "physicalDevice": "PENDING"
+    },
+    "release": {
+      "approval": "user approved main push following browser verification",
+      "rollback": "revert arcade commit"
+    },
+    "lessons": [
+      "reuse control inventory",
+      "physical tests distinct from synthetic browser input"
+    ],
+    "baseline": "new game",
+    "scope": "20-game collection",
+    "acceptance": {
+      "playableRound": true,
+      "mobileEmulation": true,
+      "physicalDevice": "PENDING"
+    },
+    "rendering": {
+      "style": "stylized",
+      "runtimeEvidence": "public/arcade-covers/surfing.webp"
+    },
+    "components": [
+      "shared runtime",
+      "shared controls",
+      "HUD"
+    ],
+    "evidence": [
+      "public/arcade-covers/surfing.webp"
+    ]
+  },
+  {
+    "project_id": "arcade-3d-tank-combat",
+    "name": "Iron District",
+    "schema_version": "1.3",
+    "mode": "BUILD",
+    "current_stage": "QA",
+    "status": "browser verified, physical QA pending",
+    "decisions": {
+      "engine": "Three.js/WebGL2",
+      "target": "desktop and mobile browser",
+      "scope": "one playable round or original native race",
+      "physicalDevice": "pending, user-approved push exception"
+    },
+    "bindings": {
+      "repository": "gthawani-del/Mumbaikartracing26",
+      "route": "/arcade/play.html?game=tank-combat"
+    },
+    "assets": {
+      "provenance": "original procedural geometry",
+      "cover": "public/arcade-covers/tank-combat.webp"
+    },
+    "issues": [
+      "physical phone and human-play feel unverified"
+    ],
+    "qa": {
+      "simulation": "npm test",
+      "browser": "docs/arcade-air-browser-qa.json",
+      "physicalDevice": "PENDING"
+    },
+    "release": {
+      "approval": "user approved main push following browser verification",
+      "rollback": "revert arcade commit"
+    },
+    "lessons": [
+      "reuse control inventory",
+      "physical tests distinct from synthetic browser input"
+    ],
+    "baseline": "new game",
+    "scope": "20-game collection",
+    "acceptance": {
+      "playableRound": true,
+      "mobileEmulation": true,
+      "physicalDevice": "PENDING"
+    },
+    "rendering": {
+      "style": "stylized",
+      "runtimeEvidence": "public/arcade-covers/tank-combat.webp"
+    },
+    "components": [
+      "shared runtime",
+      "shared controls",
+      "HUD"
+    ],
+    "evidence": [
+      "public/arcade-covers/tank-combat.webp"
+    ]
+  },
+  {
+    "project_id": "arcade-3d-robot-combat",
+    "name": "Mech Clash",
+    "schema_version": "1.3",
+    "mode": "BUILD",
+    "current_stage": "QA",
+    "status": "browser verified, physical QA pending",
+    "decisions": {
+      "engine": "Three.js/WebGL2",
+      "target": "desktop and mobile browser",
+      "scope": "one playable round or original native race",
+      "physicalDevice": "pending, user-approved push exception"
+    },
+    "bindings": {
+      "repository": "gthawani-del/Mumbaikartracing26",
+      "route": "/arcade/play.html?game=robot-combat"
+    },
+    "assets": {
+      "provenance": "original procedural geometry",
+      "cover": "public/arcade-covers/robot-combat.webp"
+    },
+    "issues": [
+      "physical phone and human-play feel unverified"
+    ],
+    "qa": {
+      "simulation": "npm test",
+      "browser": "docs/arcade-air-browser-qa.json",
+      "physicalDevice": "PENDING"
+    },
+    "release": {
+      "approval": "user approved main push following browser verification",
+      "rollback": "revert arcade commit"
+    },
+    "lessons": [
+      "reuse control inventory",
+      "physical tests distinct from synthetic browser input"
+    ],
+    "baseline": "new game",
+    "scope": "20-game collection",
+    "acceptance": {
+      "playableRound": true,
+      "mobileEmulation": true,
+      "physicalDevice": "PENDING"
+    },
+    "rendering": {
+      "style": "stylized",
+      "runtimeEvidence": "public/arcade-covers/robot-combat.webp"
+    },
+    "components": [
+      "shared runtime",
+      "shared controls",
+      "HUD"
+    ],
+    "evidence": [
+      "public/arcade-covers/robot-combat.webp"
+    ]
+  },
+  {
+    "project_id": "arcade-3d-demolition-derby",
+    "name": "Impact League",
+    "schema_version": "1.3",
+    "mode": "BUILD",
+    "current_stage": "QA",
+    "status": "browser verified, physical QA pending",
+    "decisions": {
+      "engine": "Three.js/WebGL2",
+      "target": "desktop and mobile browser",
+      "scope": "one playable round or original native race",
+      "physicalDevice": "pending, user-approved push exception"
+    },
+    "bindings": {
+      "repository": "gthawani-del/Mumbaikartracing26",
+      "route": "/arcade/play.html?game=demolition-derby"
+    },
+    "assets": {
+      "provenance": "original procedural geometry",
+      "cover": "public/arcade-covers/demolition-derby.webp"
+    },
+    "issues": [
+      "physical phone and human-play feel unverified"
+    ],
+    "qa": {
+      "simulation": "npm test",
+      "browser": "docs/arcade-air-browser-qa.json",
+      "physicalDevice": "PENDING"
+    },
+    "release": {
+      "approval": "user approved main push following browser verification",
+      "rollback": "revert arcade commit"
+    },
+    "lessons": [
+      "reuse control inventory",
+      "physical tests distinct from synthetic browser input"
+    ],
+    "baseline": "new game",
+    "scope": "20-game collection",
+    "acceptance": {
+      "playableRound": true,
+      "mobileEmulation": true,
+      "physicalDevice": "PENDING"
+    },
+    "rendering": {
+      "style": "stylized",
+      "runtimeEvidence": "public/arcade-covers/demolition-derby.webp"
+    },
+    "components": [
+      "shared runtime",
+      "shared controls",
+      "HUD"
+    ],
+    "evidence": [
+      "public/arcade-covers/demolition-derby.webp"
+    ]
+  },
+  {
+    "project_id": "arcade-3d-hovercraft-combat",
+    "name": "Vector Assault",
+    "schema_version": "1.3",
+    "mode": "BUILD",
+    "current_stage": "QA",
+    "status": "browser verified, physical QA pending",
+    "decisions": {
+      "engine": "Three.js/WebGL2",
+      "target": "desktop and mobile browser",
+      "scope": "one playable round or original native race",
+      "physicalDevice": "pending, user-approved push exception"
+    },
+    "bindings": {
+      "repository": "gthawani-del/Mumbaikartracing26",
+      "route": "/arcade/play.html?game=hovercraft-combat"
+    },
+    "assets": {
+      "provenance": "original procedural geometry",
+      "cover": "public/arcade-covers/hovercraft-combat.webp"
+    },
+    "issues": [
+      "physical phone and human-play feel unverified"
+    ],
+    "qa": {
+      "simulation": "npm test",
+      "browser": "docs/arcade-air-browser-qa.json",
+      "physicalDevice": "PENDING"
+    },
+    "release": {
+      "approval": "user approved main push following browser verification",
+      "rollback": "revert arcade commit"
+    },
+    "lessons": [
+      "reuse control inventory",
+      "physical tests distinct from synthetic browser input"
+    ],
+    "baseline": "new game",
+    "scope": "20-game collection",
+    "acceptance": {
+      "playableRound": true,
+      "mobileEmulation": true,
+      "physicalDevice": "PENDING"
+    },
+    "rendering": {
+      "style": "stylized",
+      "runtimeEvidence": "public/arcade-covers/hovercraft-combat.webp"
+    },
+    "components": [
+      "shared runtime",
+      "shared controls",
+      "HUD"
+    ],
+    "evidence": [
+      "public/arcade-covers/hovercraft-combat.webp"
+    ]
+  },
+  {
+    "project_id": "arcade-3d-air-hockey",
+    "name": "Puck Arena",
+    "schema_version": "1.3",
+    "mode": "BUILD",
+    "current_stage": "QA",
+    "status": "browser verified, physical QA pending",
+    "decisions": {
+      "engine": "Three.js/WebGL2",
+      "target": "desktop and mobile browser",
+      "scope": "one playable round or original native race",
+      "physicalDevice": "pending, user-approved push exception"
+    },
+    "bindings": {
+      "repository": "gthawani-del/Mumbaikartracing26",
+      "route": "/arcade/play.html?game=air-hockey"
+    },
+    "assets": {
+      "provenance": "original procedural geometry",
+      "cover": "public/arcade-covers/air-hockey.webp"
+    },
+    "issues": [
+      "physical phone and human-play feel unverified"
+    ],
+    "qa": {
+      "simulation": "npm test",
+      "browser": "docs/arcade-marine-browser-qa.json",
+      "physicalDevice": "PENDING"
+    },
+    "release": {
+      "approval": "user approved main push following browser verification",
+      "rollback": "revert arcade commit"
+    },
+    "lessons": [
+      "reuse control inventory",
+      "physical tests distinct from synthetic browser input"
+    ],
+    "baseline": "new game",
+    "scope": "20-game collection",
+    "acceptance": {
+      "playableRound": true,
+      "mobileEmulation": true,
+      "physicalDevice": "PENDING"
+    },
+    "rendering": {
+      "style": "stylized",
+      "runtimeEvidence": "public/arcade-covers/air-hockey.webp"
+    },
+    "components": [
+      "shared runtime",
+      "shared controls",
+      "HUD"
+    ],
+    "evidence": [
+      "public/arcade-covers/air-hockey.webp"
+    ]
+  },
+  {
+    "project_id": "arcade-3d-bowling",
+    "name": "Tenpin Studio",
+    "schema_version": "1.3",
+    "mode": "BUILD",
+    "current_stage": "QA",
+    "status": "browser verified, physical QA pending",
+    "decisions": {
+      "engine": "Three.js/WebGL2",
+      "target": "desktop and mobile browser",
+      "scope": "one playable round or original native race",
+      "physicalDevice": "pending, user-approved push exception"
+    },
+    "bindings": {
+      "repository": "gthawani-del/Mumbaikartracing26",
+      "route": "/arcade/play.html?game=bowling"
+    },
+    "assets": {
+      "provenance": "original procedural geometry",
+      "cover": "public/arcade-covers/bowling.webp"
+    },
+    "issues": [
+      "physical phone and human-play feel unverified"
+    ],
+    "qa": {
+      "simulation": "npm test",
+      "browser": "docs/arcade-marine-browser-qa.json",
+      "physicalDevice": "PENDING"
+    },
+    "release": {
+      "approval": "user approved main push following browser verification",
+      "rollback": "revert arcade commit"
+    },
+    "lessons": [
+      "reuse control inventory",
+      "physical tests distinct from synthetic browser input"
+    ],
+    "baseline": "new game",
+    "scope": "20-game collection",
+    "acceptance": {
+      "playableRound": true,
+      "mobileEmulation": true,
+      "physicalDevice": "PENDING"
+    },
+    "rendering": {
+      "style": "stylized",
+      "runtimeEvidence": "public/arcade-covers/bowling.webp"
+    },
+    "components": [
+      "shared runtime",
+      "shared controls",
+      "HUD"
+    ],
+    "evidence": [
+      "public/arcade-covers/bowling.webp"
+    ]
+  },
+  {
+    "project_id": "arcade-3d-endless-runner",
+    "name": "Metro Rush",
+    "schema_version": "1.3",
+    "mode": "BUILD",
+    "current_stage": "QA",
+    "status": "browser verified, physical QA pending",
+    "decisions": {
+      "engine": "Three.js/WebGL2",
+      "target": "desktop and mobile browser",
+      "scope": "one playable round or original native race",
+      "physicalDevice": "pending, user-approved push exception"
+    },
+    "bindings": {
+      "repository": "gthawani-del/Mumbaikartracing26",
+      "route": "/arcade/play.html?game=endless-runner"
+    },
+    "assets": {
+      "provenance": "original procedural geometry",
+      "cover": "public/arcade-covers/endless-runner.webp"
+    },
+    "issues": [
+      "physical phone and human-play feel unverified"
+    ],
+    "qa": {
+      "simulation": "npm test",
+      "browser": "docs/arcade-marine-browser-qa.json",
+      "physicalDevice": "PENDING"
+    },
+    "release": {
+      "approval": "user approved main push following browser verification",
+      "rollback": "revert arcade commit"
+    },
+    "lessons": [
+      "reuse control inventory",
+      "physical tests distinct from synthetic browser input"
+    ],
+    "baseline": "new game",
+    "scope": "20-game collection",
+    "acceptance": {
+      "playableRound": true,
+      "mobileEmulation": true,
+      "physicalDevice": "PENDING"
+    },
+    "rendering": {
+      "style": "stylized",
+      "runtimeEvidence": "public/arcade-covers/endless-runner.webp"
+    },
+    "components": [
+      "shared runtime",
+      "shared controls",
+      "HUD"
+    ],
+    "evidence": [
+      "public/arcade-covers/endless-runner.webp"
+    ]
+  }
+]

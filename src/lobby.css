@@ -2,3 +2,5 @@
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 
 nav .downhill-link{margin-left:auto;padding:13px 16px;border:1px solid #d5b782;color:#fff5df;background:#d5b78212;border-radius:4px;font-size:12px;white-space:nowrap}nav .downhill-link span{margin-left:7px;color:#d5b782}@media(max-width:600px){nav .downhill-link{font-size:10px;padding:12px 8px;margin-left:0}nav .downhill-link span{margin-left:3px}}
+
+nav .arcade-link{padding:13px 16px;border:1px solid #d5b782;background:#edc482;color:#13232a;border-radius:4px;font-size:12px;font-weight:700;white-space:nowrap}nav .arcade-link span{margin-left:5px}@media(max-width:600px){nav{flex-wrap:wrap}nav .arcade-link{font-size:10px;padding:12px 9px}}

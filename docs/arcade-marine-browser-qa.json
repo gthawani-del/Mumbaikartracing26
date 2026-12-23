@@ -1,0 +1,856 @@
+{
+  "environment": "Headless Chromium + SwiftShader (software), synthetic browser keyboard and CDP touch; not a physical phone.",
+  "date": "2026-12-23",
+  "results": [
+    {
+      "id": "jet-ski",
+      "desktop": {
+        "initial": {
+          "phase": "playing",
+          "elapsed": 0.016666666666666666,
+          "score": 0,
+          "progress": 0.00035460992907801415,
+          "input": {
+            "x": 0,
+            "y": 0,
+            "action": false,
+            "boost": false,
+            "brake": false
+          },
+          "frames": 2,
+          "p50Ms": 16.799999999999727,
+          "p95Ms": 16.799999999999727,
+          "drawCalls": 131,
+          "triangles": 33576
+        },
+        "held": {
+          "phase": "playing",
+          "elapsed": 0.4833333333333333,
+          "score": 0,
+          "progress": 0.015359421704104056,
+          "input": {
+            "x": 1,
+            "y": 1,
+            "action": false,
+            "boost": false,
+            "brake": false
+          },
+          "frames": 30,
+          "p50Ms": 16.699999999999818,
+          "p95Ms": 16.799999999999727,
+          "drawCalls": 131,
+          "triangles": 33576
+        },
+        "moved": {
+          "phase": "playing",
+          "elapsed": 0.733333333333334,
+          "score": 0,
+          "progress": 0.02530890112572995,
+          "input": {
+            "x": 0,
+            "y": 0,
+            "action": false,
+            "boost": false,
+            "brake": false
+          },
+          "frames": 34,
+          "p50Ms": 16.699999999999818,
+          "p95Ms": 216.59999999999945,
+          "drawCalls": 131,
+          "triangles": 33576
+        },
+        "paused": "paused",
+        "reset": "playing",
+        "errors": [],
+        "cover": "public/arcade-covers/jet-ski.webp"
+      },
+      "mobile": {
+        "touch": {
+          "phase": "playing",
+          "elapsed": 0.4833333333333333,
+          "score": 0,
+          "progress": 0.013497089419266615,
+          "input": {
+            "x": 0.6401842756864261,
+            "y": 0.7682213829124036,
+            "action": false,
+            "boost": false,
+            "brake": false
+          },
+          "frames": 25,
+          "p50Ms": 16.699999999999932,
+          "p95Ms": 16.800000000000068,
+          "drawCalls": 139,
+          "triangles": 33306
+        },
+        "moved": {
+          "phase": "playing",
+          "elapsed": 0.8166666666666675,
+          "score": 0,
+          "progress": 0.0250543117051564,
+          "input": {
+            "x": 0,
+            "y": 0,
+            "action": false,
+            "boost": false,
+            "brake": false
+          },
+          "frames": 45,
+          "p50Ms": 16.699999999999932,
+          "p95Ms": 16.700000000000045,
+          "drawCalls": 139,
+          "triangles": 33306
+        },
+        "paused": "paused",
+        "reset": "playing",
+        "button": "boost",
+        "thumbpad": [
+          124,
+          124
+        ],
+        "actionButton": [
+          62,
+          62
+        ],
+        "errors": []
+      },
+      "status": "PASS"
+    },
+    {
+      "id": "speedboat",
+      "desktop": {
+        "initial": {
+          "phase": "playing",
+          "elapsed": 0.06666666666666667,
+          "score": 0,
+          "progress": 0.0012745098039215687,
+          "input": {
+            "x": 0,
+            "y": 0,
+            "action": false,
+            "boost": false,
+            "brake": false
+          },
+          "frames": 5,
+          "p50Ms": 16.600000000000023,
+          "p95Ms": 16.700000000000045,
+          "drawCalls": 131,
+          "triangles": 33584
+        },
+        "held": {
+          "phase": "playing",
+          "elapsed": 0.5333333333333333,
+          "score": 0,
+          "progress": 0.015207832354892651,
+          "input": {
+            "x": 1,
+            "y": 1,
+            "action": false,
+            "boost": false,
+            "brake": false
+          },
+          "frames": 28,
+          "p50Ms": 16.699999999999932,
+          "p95Ms": 16.799999999999955,
+          "drawCalls": 131,
+          "triangles": 33584
+        },
+        "moved": {
+          "phase": "playing",
+          "elapsed": 0.7500000000000007,
+          "score": 0,
+          "progress": 0.023274470569528912,
+          "input": {
+            "x": 0,
+            "y": 0,
+            "action": false,
+            "boost": false,
+            "brake": false
+          },
+          "frames": 41,
+          "p50Ms": 16.699999999999818,
+          "p95Ms": 16.799999999999727,
+          "drawCalls": 131,
+          "triangles": 33584
+        },
+        "paused": "paused",
+        "reset": "playing",
+        "errors": [],
+        "cover": "public/arcade-covers/speedboat.webp"
+      },
+      "mobile": {
+        "touch": {
+          "phase": "playing",
+          "elapsed": 0.49999999999999994,
+          "score": 0,
+          "progress": 0.013408960059355043,
+          "input": {
+            "x": 0.6401842756864261,
+            "y": 0.7682213829124036,
+            "action": false,
+            "boost": false,
+            "brake": false
+          },
+          "frames": 26,
+          "p50Ms": 16.699999999999932,
+          "p95Ms": 16.799999999999955,
+          "drawCalls": 140,
+          "triangles": 33602
+        },
+        "moved": {
+          "phase": "playing",
+          "elapsed": 0.8666666666666677,
+          "score": 0,
+          "progress": 0.02555983394942803,
+          "input": {
+            "x": 0,
+            "y": 0,
+            "action": false,
+            "boost": false,
+            "brake": false
+          },
+          "frames": 48,
+          "p50Ms": 16.699999999999932,
+          "p95Ms": 16.799999999999955,
+          "drawCalls": 140,
+          "triangles": 33602
+        },
+        "paused": "paused",
+        "reset": "playing",
+        "button": "boost",
+        "thumbpad": [
+          124,
+          124
+        ],
+        "actionButton": [
+          62,
+          62
+        ],
+        "errors": []
+      },
+      "status": "PASS"
+    },
+    {
+      "id": "submarine",
+      "desktop": {
+        "initial": {
+          "phase": "playing",
+          "elapsed": 0.016666666666666666,
+          "score": 0,
+          "progress": 0.0003846153846153846,
+          "input": {
+            "x": 0,
+            "y": 0,
+            "action": false,
+            "boost": false,
+            "brake": false
+          },
+          "frames": 2,
+          "p50Ms": 16.799999999999955,
+          "p95Ms": 16.799999999999955,
+          "drawCalls": 166,
+          "triangles": 30666
+        },
+        "held": {
+          "phase": "playing",
+          "elapsed": 0.5166666666666666,
+          "score": 0,
+          "progress": 0.011923076923076923,
+          "input": {
+            "x": 1,
+            "y": 1,
+            "action": false,
+            "boost": false,
+            "brake": false
+          },
+          "frames": 27,
+          "p50Ms": 16.699999999999818,
+          "p95Ms": 16.800000000000182,
+          "drawCalls": 165,
+          "triangles": 30378
+        },
+        "moved": {
+          "phase": "playing",
+          "elapsed": 0.7666666666666674,
+          "score": 0,
+          "progress": 0.01769230769230771,
+          "input": {
+            "x": 0,
+            "y": 0,
+            "action": false,
+            "boost": false,
+            "brake": false
+          },
+          "frames": 36,
+          "p50Ms": 16.699999999999818,
+          "p95Ms": 99.90000000000009,
+          "drawCalls": 165,
+          "triangles": 30378
+        },
+        "paused": "paused",
+        "reset": "playing",
+        "errors": [],
+        "cover": "public/arcade-covers/submarine.webp"
+      },
+      "mobile": {
+        "touch": {
+          "phase": "playing",
+          "elapsed": 0.5666666666666668,
+          "score": 0,
+          "progress": 0.01307692307692308,
+          "input": {
+            "x": 0.6401842756864261,
+            "y": 0.7682213829124036,
+            "action": false,
+            "boost": false,
+            "brake": false
+          },
+          "frames": 34,
+          "p50Ms": 16.700000000000045,
+          "p95Ms": 16.800000000000182,
+          "drawCalls": 158,
+          "triangles": 29418
+        },
+        "moved": {
+          "phase": "playing",
+          "elapsed": 1.1333333333333342,
+          "score": 0,
+          "progress": 0.026153846153846187,
+          "input": {
+            "x": 0,
+            "y": 0,
+            "action": false,
+            "boost": false,
+            "brake": false
+          },
+          "frames": 46,
+          "p50Ms": 16.700000000000045,
+          "p95Ms": 66.69999999999982,
+          "drawCalls": 158,
+          "triangles": 29418
+        },
+        "paused": "paused",
+        "reset": "playing",
+        "button": "action",
+        "thumbpad": [
+          124,
+          124
+        ],
+        "actionButton": [
+          62,
+          62
+        ],
+        "errors": []
+      },
+      "status": "PASS"
+    },
+    {
+      "id": "surfing",
+      "desktop": {
+        "initial": {
+          "phase": "playing",
+          "elapsed": 0.03333333333333333,
+          "score": 0,
+          "progress": 0.0007246376811594203,
+          "input": {
+            "x": 0,
+            "y": 0,
+            "action": false,
+            "boost": false,
+            "brake": false
+          },
+          "frames": 3,
+          "p50Ms": 16.59999999999991,
+          "p95Ms": 16.700000000000045,
+          "drawCalls": 80,
+          "triangles": 28564
+        },
+        "held": {
+          "phase": "playing",
+          "elapsed": 0.5833333333333335,
+          "score": 0,
+          "progress": 0.01902757933405037,
+          "input": {
+            "x": 1,
+            "y": 1,
+            "action": false,
+            "boost": false,
+            "brake": false
+          },
+          "frames": 31,
+          "p50Ms": 16.699999999999818,
+          "p95Ms": 16.800000000000182,
+          "drawCalls": 80,
+          "triangles": 28564
+        },
+        "moved": {
+          "phase": "playing",
+          "elapsed": 0.8000000000000008,
+          "score": 0,
+          "progress": 0.027015806281370333,
+          "input": {
+            "x": 0,
+            "y": 0,
+            "action": false,
+            "boost": false,
+            "brake": false
+          },
+          "frames": 34,
+          "p50Ms": 16.699999999999818,
+          "p95Ms": 133.4000000000001,
+          "drawCalls": 80,
+          "triangles": 28564
+        },
+        "paused": "paused",
+        "reset": "playing",
+        "errors": [],
+        "cover": "public/arcade-covers/surfing.webp"
+      },
+      "mobile": {
+        "touch": {
+          "phase": "playing",
+          "elapsed": 0.6000000000000002,
+          "score": 0,
+          "progress": 0.017200401836975483,
+          "input": {
+            "x": 0.6401842756864261,
+            "y": 0.7682213829124036,
+            "action": false,
+            "boost": false,
+            "brake": false
+          },
+          "frames": 32,
+          "p50Ms": 16.699999999999818,
+          "p95Ms": 16.799999999999955,
+          "drawCalls": 86,
+          "triangles": 28290
+        },
+        "moved": {
+          "phase": "playing",
+          "elapsed": 1.2166666666666672,
+          "score": 50,
+          "progress": 0.03688964157243739,
+          "input": {
+            "x": 0,
+            "y": 0,
+            "action": false,
+            "boost": false,
+            "brake": false
+          },
+          "frames": 42,
+          "p50Ms": 16.700000000000045,
+          "p95Ms": 99.90000000000009,
+          "drawCalls": 86,
+          "triangles": 28290
+        },
+        "paused": "paused",
+        "reset": "playing",
+        "button": "action",
+        "thumbpad": [
+          124,
+          124
+        ],
+        "actionButton": [
+          62,
+          62
+        ],
+        "errors": []
+      },
+      "status": "PASS"
+    },
+    {
+      "id": "air-hockey",
+      "desktop": {
+        "initial": {
+          "phase": "playing",
+          "elapsed": 0.13333333333333333,
+          "score": 0,
+          "progress": 0.0020512820512820513,
+          "input": {
+            "x": 0,
+            "y": 0,
+            "action": false,
+            "boost": false,
+            "brake": false
+          },
+          "frames": 4,
+          "p50Ms": 16.700000000000045,
+          "p95Ms": 549.9000000000001,
+          "drawCalls": 32,
+          "triangles": 2376
+        },
+        "held": {
+          "phase": "playing",
+          "elapsed": 0.5833333333333335,
+          "score": 0,
+          "progress": 0.008974358974358977,
+          "input": {
+            "x": 1,
+            "y": 1,
+            "action": false,
+            "boost": false,
+            "brake": false
+          },
+          "frames": 31,
+          "p50Ms": 16.700000000000045,
+          "p95Ms": 16.799999999999955,
+          "drawCalls": 32,
+          "triangles": 2376
+        },
+        "moved": {
+          "phase": "playing",
+          "elapsed": 0.8333333333333343,
+          "score": 0,
+          "progress": 0.012820512820512834,
+          "input": {
+            "x": 0,
+            "y": 0,
+            "action": false,
+            "boost": false,
+            "brake": false
+          },
+          "frames": 38,
+          "p50Ms": 16.700000000000045,
+          "p95Ms": 66.69999999999982,
+          "drawCalls": 32,
+          "triangles": 2376
+        },
+        "paused": "paused",
+        "reset": "playing",
+        "errors": [],
+        "cover": "public/arcade-covers/air-hockey.webp"
+      },
+      "mobile": {
+        "touch": {
+          "phase": "playing",
+          "elapsed": 0.6000000000000002,
+          "score": 0,
+          "progress": 0.009230769230769233,
+          "input": {
+            "x": 0.6401842756864261,
+            "y": 0.7682213829124036,
+            "action": false,
+            "boost": false,
+            "brake": false
+          },
+          "frames": 32,
+          "p50Ms": 16.699999999999818,
+          "p95Ms": 16.700000000000045,
+          "drawCalls": 32,
+          "triangles": 2376
+        },
+        "moved": {
+          "phase": "playing",
+          "elapsed": 0.9500000000000013,
+          "score": 0,
+          "progress": 0.014615384615384636,
+          "input": {
+            "x": 0,
+            "y": 0,
+            "action": false,
+            "boost": false,
+            "brake": false
+          },
+          "frames": 53,
+          "p50Ms": 16.699999999999818,
+          "p95Ms": 16.799999999999955,
+          "drawCalls": 32,
+          "triangles": 2376
+        },
+        "paused": "paused",
+        "reset": "playing",
+        "button": "action",
+        "thumbpad": [
+          124,
+          124
+        ],
+        "actionButton": [
+          62,
+          62
+        ],
+        "errors": []
+      },
+      "status": "PASS"
+    },
+    {
+      "id": "bowling",
+      "desktop": {
+        "initial": {
+          "phase": "playing",
+          "elapsed": 0,
+          "score": 0,
+          "progress": 0,
+          "input": {
+            "x": 0,
+            "y": 0,
+            "action": false,
+            "boost": false,
+            "brake": false
+          },
+          "frames": 0,
+          "p50Ms": 0,
+          "p95Ms": 0,
+          "drawCalls": 87,
+          "triangles": 10788
+        },
+        "held": {
+          "phase": "playing",
+          "elapsed": 0.4666666666666666,
+          "score": 0,
+          "progress": 0,
+          "input": {
+            "x": 1,
+            "y": 1,
+            "action": false,
+            "boost": false,
+            "brake": false
+          },
+          "frames": 24,
+          "p50Ms": 16.699999999999932,
+          "p95Ms": 16.799999999999955,
+          "drawCalls": 87,
+          "triangles": 10788
+        },
+        "moved": {
+          "phase": "playing",
+          "elapsed": 0.7166666666666672,
+          "score": 0,
+          "progress": 0,
+          "input": {
+            "x": 0,
+            "y": 0,
+            "action": false,
+            "boost": false,
+            "brake": false
+          },
+          "frames": 39,
+          "p50Ms": 16.699999999999818,
+          "p95Ms": 16.799999999999955,
+          "drawCalls": 78,
+          "triangles": 10680
+        },
+        "paused": "paused",
+        "reset": "playing",
+        "errors": [],
+        "cover": "public/arcade-covers/bowling.webp"
+      },
+      "mobile": {
+        "touch": {
+          "phase": "playing",
+          "elapsed": 0.4666666666666666,
+          "score": 0,
+          "progress": 0,
+          "input": {
+            "x": 0.6401842756864261,
+            "y": 0.7682213829124036,
+            "action": false,
+            "boost": false,
+            "brake": false
+          },
+          "frames": 24,
+          "p50Ms": 16.699999999999932,
+          "p95Ms": 16.800000000000182,
+          "drawCalls": 87,
+          "triangles": 10788
+        },
+        "moved": {
+          "phase": "playing",
+          "elapsed": 0.9000000000000011,
+          "score": 0,
+          "progress": 0,
+          "input": {
+            "x": 0,
+            "y": 0,
+            "action": false,
+            "boost": false,
+            "brake": false
+          },
+          "frames": 48,
+          "p50Ms": 16.700000000000045,
+          "p95Ms": 16.800000000000182,
+          "drawCalls": 78,
+          "triangles": 10680
+        },
+        "paused": "paused",
+        "reset": "playing",
+        "button": "action",
+        "thumbpad": [
+          124,
+          124
+        ],
+        "actionButton": [
+          62,
+          62
+        ],
+        "errors": []
+      },
+      "status": "PASS"
+    },
+    {
+      "id": "endless-runner",
+      "desktop": {
+        "initial": {
+          "phase": "playing",
+          "elapsed": 0.016666666666666666,
+          "score": 0,
+          "progress": 0.0004660493827160494,
+          "input": {
+            "x": 0,
+            "y": 0,
+            "action": false,
+            "boost": false,
+            "brake": false
+          },
+          "frames": 2,
+          "p50Ms": 16.700000000000045,
+          "p95Ms": 16.700000000000045,
+          "drawCalls": 278,
+          "triangles": 15804
+        },
+        "held": {
+          "phase": "playing",
+          "elapsed": 0.49999999999999994,
+          "score": 0,
+          "progress": 0.017319271194475853,
+          "input": {
+            "x": 1,
+            "y": 1,
+            "action": false,
+            "boost": false,
+            "brake": false
+          },
+          "frames": 26,
+          "p50Ms": 16.699999999999932,
+          "p95Ms": 16.799999999999955,
+          "drawCalls": 280,
+          "triangles": 15828
+        },
+        "moved": {
+          "phase": "playing",
+          "elapsed": 0.7500000000000007,
+          "score": 0,
+          "progress": 0.026998005961023825,
+          "input": {
+            "x": 0,
+            "y": 0,
+            "action": false,
+            "boost": false,
+            "brake": false
+          },
+          "frames": 41,
+          "p50Ms": 16.699999999999932,
+          "p95Ms": 16.799999999999955,
+          "drawCalls": 278,
+          "triangles": 15804
+        },
+        "paused": "paused",
+        "reset": "playing",
+        "errors": [],
+        "cover": "public/arcade-covers/endless-runner.webp"
+      },
+      "mobile": {
+        "touch": {
+          "phase": "playing",
+          "elapsed": 0.44999999999999996,
+          "score": 0,
+          "progress": 0.014888220689509814,
+          "input": {
+            "x": 0.6401842756864261,
+            "y": 0.7682213829124036,
+            "action": false,
+            "boost": false,
+            "brake": false
+          },
+          "frames": 23,
+          "p50Ms": 16.700000000000045,
+          "p95Ms": 16.799999999999955,
+          "drawCalls": 276,
+          "triangles": 15780
+        },
+        "moved": {
+          "phase": "playing",
+          "elapsed": 0.7833333333333341,
+          "score": 0,
+          "progress": 0.02709324083322585,
+          "input": {
+            "x": 0,
+            "y": 0,
+            "action": false,
+            "boost": false,
+            "brake": false
+          },
+          "frames": 43,
+          "p50Ms": 16.700000000000045,
+          "p95Ms": 16.799999999999955,
+          "drawCalls": 276,
+          "triangles": 15780
+        },
+        "paused": "paused",
+        "reset": "playing",
+        "button": "action",
+        "thumbpad": [
+          124,
+          124
+        ],
+        "actionButton": [
+          62,
+          62
+        ],
+        "errors": []
+      },
+      "status": "PASS"
+    }
+  ],
+  "supplementalInstantAction": {
+    "status": "PASS",
+    "observed": "Initial instantaneous action timed out before the shared input latch fix. Retested on current Vite dev source after adding one-step action latch.",
+    "bowlingCompleteRoll": [
+      {
+        "mode": "keyboard",
+        "status": "PASS",
+        "diag": {
+          "phase": "playing",
+          "elapsed": 2.33333333333333,
+          "score": 10,
+          "progress": 0.1,
+          "input": {
+            "x": 0,
+            "y": 0,
+            "action": false,
+            "boost": false,
+            "brake": false
+          },
+          "frames": 66,
+          "p50Ms": 16.700000000000273,
+          "p95Ms": 116.69999999999982,
+          "drawCalls": 87,
+          "triangles": 10788
+        },
+        "errors": []
+      },
+      {
+        "mode": "touch",
+        "status": "PASS",
+        "diag": {
+          "phase": "playing",
+          "elapsed": 2.3999999999999964,
+          "score": 10,
+          "progress": 0.1,
+          "input": {
+            "x": 0,
+            "y": 0,
+            "action": false,
+            "boost": false,
+            "brake": false
+          },
+          "frames": 140,
+          "p50Ms": 16.699999999999818,
+          "p95Ms": 16.799999999999727,
+          "drawCalls": 87,
+          "triangles": 10788
+        },
+        "errors": []
+      }
+    ]
+  }
+}

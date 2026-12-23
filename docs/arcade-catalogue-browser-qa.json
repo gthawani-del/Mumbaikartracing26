@@ -1,0 +1,25 @@
+[
+  {
+    "mobile": false,
+    "cards": 20,
+    "ports": 2,
+    "allImagesLoaded": true,
+    "categoryFilter": true,
+    "gameLaunch": true,
+    "errors": [],
+    "originalLobbyLinks": true
+  },
+  {
+    "mobile": true,
+    "cards": 20,
+    "ports": 2,
+    "allImagesLoaded": true,
+    "categoryFilter": true,
+    "gameLaunch": true,
+    "errors": [],
+    "originalLobbyLinks": true
+  },
+  {
+    "invalidRoute": "pass"
+  }
+]

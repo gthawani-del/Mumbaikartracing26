@@ -49,3 +49,7 @@ Production build and 11 Node simulation tests pass. They cover lap completion an
 The circuit now uses a dusk palette, smaller roadside buildings, a lower chase camera, warm promenade lights, differentiated autos, procedural drivers, rotating procedural wheels, tuned asphalt, and filtered engine audio. The base auto remains a single Meshy mesh, so the added wheels and drivers are visual attachments rather than a full vehicle rig.
 
 Browser smoke QA passed in Chromium with software WebGL: circuit and assets load, desktop and touchscreen acceleration work, pause/resume works, and no JavaScript errors were reported. Physical iPhone behavior and the latest Vercel deployment have not been verified. There is no multiplayer or server leaderboard.
+
+## Arcade 3D collection
+
+Open `/arcade/` for 20 game routes: 17 original procedural arcade prototypes and three existing racing experiences, plus two preserved local ports. Shared controls, scoring, audio and responsive browser runtime are in `arcade/`. See [arcade release evidence](docs/arcade-release.md) and [port audit](docs/arcade-port-audit.md).

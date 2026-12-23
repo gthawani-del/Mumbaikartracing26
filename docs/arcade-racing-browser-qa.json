@@ -1,0 +1,234 @@
+{
+  "environment": "Headless Chromium + SwiftShader (software), synthetic browser keyboard and CDP touch; not a physical phone.",
+  "date": "2026-12-23",
+  "results": [
+    {
+      "id": "neon-bike",
+      "desktop": {
+        "initial": {
+          "phase": "playing",
+          "elapsed": 0.08333333333333333,
+          "score": 0,
+          "progress": 0,
+          "input": {
+            "x": 0,
+            "y": 0,
+            "action": false,
+            "boost": false,
+            "brake": false
+          },
+          "frames": 6,
+          "p50Ms": 16.699999999999818,
+          "p95Ms": 16.700000000000273,
+          "drawCalls": 89,
+          "triangles": 4774
+        },
+        "held": {
+          "phase": "playing",
+          "elapsed": 0.55,
+          "score": 1,
+          "progress": 0.001535465749160862,
+          "input": {
+            "x": 1,
+            "y": 1,
+            "action": false,
+            "boost": false,
+            "brake": false
+          },
+          "frames": 31,
+          "p50Ms": 16.699999999999818,
+          "p95Ms": 16.700000000000273,
+          "drawCalls": 90,
+          "triangles": 4786
+        },
+        "moved": {
+          "phase": "playing",
+          "elapsed": 0.8333333333333343,
+          "score": 2,
+          "progress": 0.0030004254180031123,
+          "input": {
+            "x": 0,
+            "y": 0,
+            "action": false,
+            "boost": false,
+            "brake": false
+          },
+          "frames": 34,
+          "p50Ms": 16.699999999999818,
+          "p95Ms": 116.60000000000036,
+          "drawCalls": 90,
+          "triangles": 4786
+        },
+        "paused": "paused",
+        "reset": "playing",
+        "errors": [],
+        "cover": "public/arcade-covers/neon-bike.webp"
+      },
+      "mobile": {
+        "touch": {
+          "phase": "playing",
+          "elapsed": 0.44999999999999996,
+          "score": 1,
+          "progress": 0.0013201755779822227,
+          "input": {
+            "x": 0.6401842756864261,
+            "y": 0.7682213829124036,
+            "action": false,
+            "boost": false,
+            "brake": false
+          },
+          "frames": 28,
+          "p50Ms": 16.699999999999932,
+          "p95Ms": 16.799999999999955,
+          "drawCalls": 85,
+          "triangles": 4726
+        },
+        "moved": {
+          "phase": "playing",
+          "elapsed": 0.8833333333333344,
+          "score": 127,
+          "progress": 0.003217456480053815,
+          "input": {
+            "x": 0,
+            "y": 0,
+            "action": false,
+            "boost": false,
+            "brake": false
+          },
+          "frames": 49,
+          "p50Ms": 16.699999999999932,
+          "p95Ms": 16.799999999999955,
+          "drawCalls": 82,
+          "triangles": 4690
+        },
+        "paused": "paused",
+        "reset": "playing",
+        "button": "action",
+        "thumbpad": [
+          124,
+          124
+        ],
+        "actionButton": [
+          62,
+          62
+        ],
+        "errors": []
+      },
+      "status": "PASS"
+    },
+    {
+      "id": "formula",
+      "desktop": {
+        "initial": {
+          "phase": "playing",
+          "elapsed": 0.06666666666666667,
+          "score": 0,
+          "progress": 0,
+          "input": {
+            "x": 0,
+            "y": 0,
+            "action": false,
+            "boost": false,
+            "brake": false
+          },
+          "frames": 5,
+          "p50Ms": 16.700000000000045,
+          "p95Ms": 16.700000000000045,
+          "drawCalls": 126,
+          "triangles": 5680
+        },
+        "held": {
+          "phase": "playing",
+          "elapsed": 0.55,
+          "score": 3,
+          "progress": 0.0038544981139773567,
+          "input": {
+            "x": 1,
+            "y": 1,
+            "action": false,
+            "boost": false,
+            "brake": false
+          },
+          "frames": 29,
+          "p50Ms": 16.700000000000045,
+          "p95Ms": 16.800000000000068,
+          "drawCalls": 128,
+          "triangles": 5704
+        },
+        "moved": {
+          "phase": "playing",
+          "elapsed": 0.7833333333333341,
+          "score": 6,
+          "progress": 0.006853917910716057,
+          "input": {
+            "x": 0,
+            "y": 0,
+            "action": false,
+            "boost": false,
+            "brake": false
+          },
+          "frames": 43,
+          "p50Ms": 16.699999999999818,
+          "p95Ms": 16.800000000000068,
+          "drawCalls": 131,
+          "triangles": 5770
+        },
+        "paused": "paused",
+        "reset": "playing",
+        "errors": [],
+        "cover": "public/arcade-covers/formula.webp"
+      },
+      "mobile": {
+        "touch": {
+          "phase": "playing",
+          "elapsed": 0.44999999999999996,
+          "score": 2,
+          "progress": 0.0028797974414773355,
+          "input": {
+            "x": 0.6401842756864261,
+            "y": 0.7682213829124036,
+            "action": false,
+            "boost": false,
+            "brake": false
+          },
+          "frames": 23,
+          "p50Ms": 16.700000000000045,
+          "p95Ms": 16.800000000000068,
+          "drawCalls": 121,
+          "triangles": 5620
+        },
+        "moved": {
+          "phase": "playing",
+          "elapsed": 0.8166666666666675,
+          "score": 6,
+          "progress": 0.00693809660515924,
+          "input": {
+            "x": 0,
+            "y": 0,
+            "action": false,
+            "boost": false,
+            "brake": false
+          },
+          "frames": 45,
+          "p50Ms": 16.700000000000045,
+          "p95Ms": 16.799999999999955,
+          "drawCalls": 121,
+          "triangles": 5620
+        },
+        "paused": "paused",
+        "reset": "playing",
+        "button": "boost",
+        "thumbpad": [
+          124,
+          124
+        ],
+        "actionButton": [
+          62,
+          62
+        ],
+        "errors": []
+      },
+      "status": "PASS"
+    }
+  ]
+}
