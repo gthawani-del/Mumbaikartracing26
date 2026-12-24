@@ -133,7 +133,7 @@ export function createChaseCamera({scene,camera,halfSize}){
   // look-ahead pushed Santa out of the portrait viewport beside the north wall.
   // In compressed wall/corner views, centre the upper torso; restore
   // forward space only as the camera clears 6.5 m behind the character.
-  const lookAhead=THREE.MathUtils.clamp(distance-6.5,0,4.3);
+  const lookAhead=Math.abs(angleDelta(selected.angle,preferredAngle))>.25?0:THREE.MathUtils.clamp(distance-6.5,0,4.3);
   camera.lookAt(hero.x,2.05,hero.z-lookAhead);
   camera.updateMatrixWorld(true);
   const upper=new THREE.Vector3(hero.x,2.1,hero.z);
