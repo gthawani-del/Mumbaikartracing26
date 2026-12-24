@@ -17,7 +17,7 @@ function silhouette(camera,hero){
  camera.updateMatrixWorld(true);
  const head=new THREE.Vector3(hero.x,3.25,hero.z).project(camera);
  const feet=new THREE.Vector3(hero.x,.05,hero.z).project(camera);
- return {height:(feet.y-head.y)/2,feetY:(1-feet.y)/2,headY:(1-head.y)/2};
+ return {height:(head.y-feet.y)/2,feetY:(1-feet.y)/2,headY:(1-head.y)/2};
 }
 
 test('P0 Scale RED: open play frames the existing 3D Santa at 32-42% portrait height',()=>{
