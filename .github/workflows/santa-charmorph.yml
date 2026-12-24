@@ -37,11 +37,17 @@ jobs:
           test -n "$ADDON"
           cp -a "$(dirname "$ADDON")/." /tmp/blender-scripts/scripts/addons/CharMorph/
           test -s /tmp/blender-scripts/scripts/addons/CharMorph/__init__.py
+      - uses: actions/cache@v4
+        with:
+          path: /tmp/vitruvian.zip
+          key: santa-vitruvian-v1.6.1-real-cc0
       - name: Fetch genuine CC0 Vitruvian base and materials
         shell: bash
         run: |
           set -euo pipefail
-          curl -fLsS --retry 3 --retry-delay 5 https://github.com/seenbuklee/CharMorph-Vitruvian/releases/download/v1.6.1/character.zip -o /tmp/vitruvian.zip
+          if ! test -s /tmp/vitruvian.zip; then
+            curl -fLsS --retry 3 --retry-delay 5 https://github.com/seenbuklee/CharMorph-Vitruvian/releases/download/v1.6.1/character.zip -o /tmp/vitruvian.zip
+          fi
           test "$(stat -c %s /tmp/vitruvian.zip)" -gt 1000000000
           unzip -tq /tmp/vitruvian.zip >/dev/null
           mkdir -p /tmp/vitruvian

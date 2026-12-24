@@ -131,26 +131,29 @@ try:
   return m
  white=material("Santa soft silver beard",(.78,.79,.76))
  grey=material("Santa beard silver shadow",(.47,.51,.53))
- red=material("Santa red velvet",(.38,.018,.032))
+ red=material("Santa red velvet",(.20,.003,.009))
  def hair(name,amount,mat,root_z,span_z,len_max):
-  random.seed(1224+amount)
-  curve=bpy.data.curves.new(name,"CURVE")
-  curve.dimensions="3D";curve.bevel_depth=.00065;curve.bevel_resolution=1
-  for k in range(amount):
-   x=random.uniform(-.094,.094)
-   z=root_z+random.uniform(-span_z,span_z)
-   spl=curve.splines.new("POLY");spl.points.add(4)
-   fall=len_max*random.uniform(.65,1.3)
-   for i,p in enumerate(spl.points):
-    t=i/4
-    p.co=(x+math.sin(t*4+k*.43)*.008*t,-.083-.025*t,z-fall*t,1)
-    p.radius=max(.1,1-.84*t)
-  obj=bpy.data.objects.new(name,curve);bpy.context.collection.objects.link(obj)
-  obj.data.materials.append(mat)
- hair("Santa wispy beard",1800,grey,1.545,.032,.14)
- hair("Santa white beard highlights",650,white,1.546,.030,.15)
- hair("Santa white moustache",350,white,1.582,.008,.035)
- def ellipsoid(name,loc,scale,mat):
+   random.seed(1224+amount)
+   curve=bpy.data.curves.new(name,"CURVE")
+   curve.dimensions="3D";curve.bevel_depth=.00048;curve.bevel_resolution=1
+   for k in range(amount):
+    x=random.uniform(-.108,.108)
+    side=min(1.0,abs(x)/.108)
+    z=root_z+side*.041+random.uniform(-span_z,span_z)
+    length=len_max*(1-.64*side)*random.uniform(.65,1.28)
+    y=-.083-.028*(1-side)+random.uniform(-.008,.009)
+    spl=curve.splines.new("POLY");spl.points.add(5)
+    for i,p in enumerate(spl.points):
+     t=i/5
+     curl=math.sin(t*10+k*1.13)*.005*t
+     p.co=(x*(1-.17*t)+curl,y-.025*t+math.sin(t*math.pi)*.012,z-length*t,1)
+     p.radius=max(.04,1-.95*t)
+   obj=bpy.data.objects.new(name,curve);bpy.context.collection.objects.link(obj)
+   obj.data.materials.append(mat)
+  hair("Santa wispy beard",2600,grey,1.515,.019,.115)
+  hair("Santa white beard highlights",1050,white,1.518,.019,.126)
+  hair("Santa white moustache",420,white,1.582,.004,.025)
+  def ellipsoid(name,loc,scale,mat):
   bpy.ops.mesh.primitive_uv_sphere_add(segments=28,ring_count=16,location=loc)
   obj=bpy.context.object;obj.name=name;obj.scale=scale
   obj.data.materials.append(mat)
@@ -159,6 +162,30 @@ try:
  ellipsoid("Santa fur rim",(0,-.012,1.714),(.11,.105,.023),white)
  ellipsoid("Santa hat folded end",(.088,.018,1.81),(.055,.055,.045),red)
  ellipsoid("Santa pompom",(.13,.02,1.827),(.03,.03,.03),white)
+  # Tapered chin and jaw masses to make the individual fur strands read as hair.
+  ellipsoid("Santa beard soft chin",(0,-.10,1.48),(.079,.052,.077),grey)
+  ellipsoid("Santa beard taper",(0,-.12,1.42),(.042,.042,.045),grey)
+  for sign in (-1,1):
+   ellipsoid("Santa cheek beard volume",(sign*.075,-.065,1.51),(.029,.035,.059),grey)
+  # Fix hidden Vitruvian irises with separated iris and pupil surfaces.
+  ids=set()
+  for poly in face.data.polygons:
+   u,v=uv.data[poly.loop_indices[0]].uv
+   tile=1001+int(math.floor(u))+10*int(math.floor(v))
+   if tile==1005:ids.update(poly.vertices)
+  eye_front=min((face.data.vertices[i].co.y for i in ids),default=-.08)
+  black=material("Santa black pupil",(.01,.009,.008))
+  clear=material("Santa eye catchlight",(.96,.95,.91))
+  for sign in (-1,1):
+   x=sign*.0335;z=1.6344
+   ellipsoid("Human iris",(x,eye_front-.003,z),(.0064,.0018,.0064),iris)
+   ellipsoid("Human pupil",(x,eye_front-.0045,z),(.0027,.001,.003),black)
+   ellipsoid("Human eye glint",(x-.0018,eye_front-.0058,z+.002),(.0012,.0005,.0013),clear)
+  report["eye_front_y"]=eye_front
+  collar=material("Matte mechanical neck armour",(.041,.062,.081))
+  ellipsoid("Mech collar",(0,.05,1.45),(.16,.13,.04),collar)
+  for sign in (-1,1):
+   ellipsoid("Mech pauldron",(sign*.17,.05,1.35),(.13,.15,.062),collar)
  def area(name,pos,power,size,rgb):
   dat=bpy.data.lights.new(name,"AREA");dat.energy=power;dat.shape="DISK";dat.size=size;dat.color=rgb
   obj=bpy.data.objects.new(name,dat);bpy.context.collection.objects.link(obj);obj.location=pos
