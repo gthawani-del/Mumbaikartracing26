@@ -26,7 +26,7 @@ test('P0 camera: spherecast pulls camera before an obstructing wall',async()=>{
  const {createChaseCamera}=await import('../arcade/robot-combat/camera.js');
  const scene=new THREE.Scene(),camera=new THREE.PerspectiveCamera(55,390/844,.08,100);
  const wall=new THREE.Mesh(new THREE.BoxGeometry(12,5,.6),new THREE.MeshStandardMaterial());
- wall.position.set(0,2.3,4);wall.userData.cameraBlocker=true;scene.add(wall);
+ wall.position.set(0,2.3,4);wall.name='test-wall';wall.userData.cameraBlocker=true;scene.add(wall);
  const rig=createChaseCamera({scene,camera,halfSize:22});
  const metric=rig.update({x:0,z:0},0);
  assert.ok(metric.blocker,'spherecast must identify blocking geometry');
