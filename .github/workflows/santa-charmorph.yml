@@ -35,10 +35,19 @@ jobs:
           curl -fLsS --retry 3 https://github.com/seenbuklee/CharMorph/releases/download/v0.4.2/CharMorph.zip -o /tmp/charmorph.zip
           mkdir -p /tmp/charmorph-extract /tmp/blender-scripts/scripts/addons/CharMorph
           unzip -q /tmp/charmorph.zip -d /tmp/charmorph-extract
-          ADDON="$(find /tmp/charmorph-extract -type f -name __init__.py | grep -i charmorph | head -n1)"
+          ADDON=""
+          while IFS= read -r source; do
+            folder="$(dirname "$source")"
+            if test -f "$folder/about.py" && test -f "$folder/common.py" && test -d "$folder/lib"; then
+              ADDON="$source"
+              break
+            fi
+          done < <(find /tmp/charmorph-extract -type f -name __init__.py | sort)
           test -n "$ADDON"
           cp -a "$(dirname "$ADDON")/." /tmp/blender-scripts/scripts/addons/CharMorph/
-          test -s /tmp/blender-scripts/scripts/addons/CharMorph/__init__.py
+          test -s /tmp/blender-scripts/scripts/addons/CharMorph/about.py
+          test -s /tmp/blender-scripts/scripts/addons/CharMorph/common.py
+          test -d /tmp/blender-scripts/scripts/addons/CharMorph/lib
       - uses: actions/cache@v4
         with:
           path: /tmp/vitruvian.zip
