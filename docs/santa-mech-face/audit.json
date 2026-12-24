@@ -5,17 +5,17 @@
   "renders": [
     {
       "view": "front",
-      "bytes": 688082,
+      "bytes": 650464,
       "file": "santa-front.png"
     },
     {
       "view": "profile",
-      "bytes": 725397,
+      "bytes": 705929,
       "file": "santa-profile.png"
     },
     {
       "view": "three-quarter",
-      "bytes": 721565,
+      "bytes": 682245,
       "file": "santa-three-quarter.png"
     }
   ],
@@ -44,7 +44,8 @@
     "age_skin_disp.1001.exr",
     "skin_disp.1001.exr"
   ],
-  "hair_strands": 8080,
-  "groom_type": "tapered mesh foundation and 8,080 editable curve strands",
-  "blend_bytes": 22370320
+  "hair_strands": 7620,
+  "beard_volume_thickness_m": 0.042,
+  "groom_type": "jaw-contact 3D beard volume with 7,620 editable hair strands",
+  "blend_bytes": 22201040
 }
