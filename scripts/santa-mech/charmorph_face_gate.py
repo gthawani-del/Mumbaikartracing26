@@ -132,74 +132,151 @@ try:
  white=material("Santa soft silver beard",(.78,.79,.76))
  grey=material("Santa beard silver shadow",(.47,.51,.53))
  red=material("Santa red velvet",(.20,.003,.009))
- def hair(name,amount,mat,root_z,span_z,len_max):
-  random.seed(1224+amount)
-  curve=bpy.data.curves.new(name,"CURVE")
-  curve.dimensions="3D";curve.bevel_depth=.00048;curve.bevel_resolution=1
-  for k in range(amount):
-   x=random.uniform(-.108,.108)
-   side=min(1.0,abs(x)/.108)
-   z=root_z+side*.041+random.uniform(-span_z,span_z)
-   length=len_max*(1-.64*side)*random.uniform(.65,1.28)
-   y=-.083-.028*(1-side)+random.uniform(-.008,.009)
-   spl=curve.splines.new("POLY");spl.points.add(5)
-   for i,p in enumerate(spl.points):
-    t=i/5
-    curl=math.sin(t*10+k*1.13)*.005*t
-    p.co=(x*(1-.17*t)+curl,y-.025*t+math.sin(t*math.pi)*.012,z-length*t,1)
-    p.radius=max(.04,1-.95*t)
-  obj=bpy.data.objects.new(name,curve);bpy.context.collection.objects.link(obj)
-  obj.data.materials.append(mat)
- hair("Santa wispy beard",2600,grey,1.515,.019,.115)
- hair("Santa white beard highlights",1050,white,1.518,.019,.126)
- hair("Santa white moustache",420,white,1.582,.004,.025)
- def ellipsoid(name,loc,scale,mat):
-  bpy.ops.mesh.primitive_uv_sphere_add(segments=28,ring_count=16,location=loc)
-  obj=bpy.context.object;obj.name=name;obj.scale=scale
-  obj.data.materials.append(mat)
-  for p in obj.data.polygons:p.use_smooth=True
- ellipsoid("Santa hat", (0,.016,1.759),(.102,.108,.077),red)
- ellipsoid("Santa fur rim",(0,-.012,1.714),(.11,.105,.023),white)
- ellipsoid("Santa hat folded end",(.088,.018,1.81),(.055,.055,.045),red)
- ellipsoid("Santa pompom",(.13,.02,1.827),(.03,.03,.03),white)
- # Tapered chin and jaw masses to make the individual fur strands read as hair.
- ellipsoid("Santa beard soft chin",(0,-.10,1.48),(.079,.052,.077),grey)
- ellipsoid("Santa beard taper",(0,-.12,1.42),(.042,.042,.045),grey)
+
+ # V4: create a continuous tapered beard surface, replacing opaque spheres.
+ # Face is the original morphed Vitruvian. Hair remains editable curve geometry.
+ silver_dark=material("Santa silver beard root",(.32,.34,.36))
+ silver_mid=material("Santa silver beard middle",(.53,.55,.54))
+ silver_tip=material("Santa silver hair highlights",(.80,.80,.76))
+ red=material("Santa muted crimson wool textile",(.24,.018,.027))
+ black=material("Santa dark eyes",(.012,.013,.018))
+ clear=material("Santa soft catchlight",(.90,.92,.94))
+ armour=material("Santa mech deep graphite metal",(.06,.095,.123))
+ warm_metal=material("Santa mechanical copper metal",(.35,.20,.12))
+ root_z=[1.565,1.540,1.510,1.478,1.445,1.410,1.382]
+ widths=[.079,.096,.105,.112,.104,.072,.018]
+ depths=[.031,.048,.063,.077,.082,.074,.030]
+ coords=[];faces=[]
+ segments=40
+ for j,(z,w,d) in enumerate(zip(root_z,widths,depths)):
+  for k in range(segments+1):
+   u=2*k/segments-1
+   x=w*u
+   bulge=max(0,1-u*u)**.55
+   y=-.097-d*bulge+.003*math.sin(7*u+j*1.4)
+   coords.append((x,y,z))
+ for j in range(len(root_z)-1):
+  for k in range(segments):
+   i=j*(segments+1)+k
+   faces.append((i,i+1,i+1+(segments+1),i+(segments+1)))
+ mesh=bpy.data.meshes.new("sculpted beard shell mesh")
+ mesh.from_pydata(coords,[],faces);mesh.update()
+ shape=bpy.data.objects.new("V4 tapered beard undercoat",mesh)
+ bpy.context.collection.objects.link(shape)
+ shape.data.materials.append(silver_dark)
+ for poly in mesh.polygons:poly.use_smooth=True
+ sol=shape.modifiers.new("Undercoat shell thickness","SOLIDIFY");sol.thickness=.003
+ sub=shape.modifiers.new("Undercoat smooth curvature","SUBSURF");sub.levels=1;sub.render_levels=1
+ # Curves use spline-based hair, not mesh cones. Each fibre follows the undercoat
+ # surface and turns naturally toward the chin. No perfect repeated cylinders.
+ def hair_group(name,count,material,mode):
+  random.seed(1224+count)
+  data=bpy.data.curves.new(name,"CURVE")
+  data.dimensions="3D";data.resolution_u=3
+  data.bevel_depth=.00019 if mode=="beard" else .00016
+  data.bevel_resolution=1
+  for k in range(count):
+   if mode=="beard":
+    j=random.randrange(0,len(root_z)-1)
+    t=random.random()
+    u=random.uniform(-.98,.98)
+    z=root_z[j]*(1-t)+root_z[j+1]*t
+    w=widths[j]*(1-t)+widths[j+1]*t
+    d=depths[j]*(1-t)+depths[j+1]*t
+    x=w*u
+    y=-.100-d*max(0,1-u*u)**.55
+    slen=random.uniform(.018,.067)*(1-.52*abs(u))
+    dx=-x*.11+random.uniform(-.008,.008)
+    direction=-1
+   elif mode=="moustache":
+    sg=-1 if k%2 else 1
+    x=sg*random.uniform(.017,.071)
+    z=random.uniform(1.558,1.585)
+    y=-.102-random.uniform(0,.006)
+    slen=random.uniform(.022,.054)
+    dx=sg*slen*.68
+    direction=-.25
+   else:
+    sg=-1 if k%2 else 1
+    x=sg*random.uniform(.025,.061)
+    z=random.uniform(1.666,1.684)
+    y=-.070
+    slen=random.uniform(.012,.030)
+    dx=sg*slen*.65
+    direction=.08
+   path=data.splines.new("POLY");path.points.add(5)
+   curl_phase=random.uniform(0,math.tau)
+   for i,p in enumerate(path.points):
+    f=i/5
+    wave=.0018*math.sin(f*math.tau*1.8+curl_phase)*f
+    px=x+dx*f+wave
+    py=y-.006*f-.002*math.sin(math.pi*f)
+    pz=z+direction*slen*f+.002*f*math.sin(f*9+curl_phase)
+    p.co=(px,py,pz,1)
+    p.radius=max(.05,1-.88*f)
+  obj=bpy.data.objects.new(name,data);bpy.context.collection.objects.link(obj)
+  obj.data.materials.append(material)
+  return count
+ countA=hair_group("Beard root fibres",4700,silver_mid,"beard")
+ countB=hair_group("White/silver flyaway beard fibres",1800,silver_tip,"beard")
+ countM=hair_group("Separate curled moustache",1100,silver_tip,"moustache")
+ countE=hair_group("Individual eyebrow hairs",480,silver_mid,"brows")
+ report["hair_strands"]=countA+countB+countM+countE
+ report["groom_type"]="tapered mesh foundation and 8,080 editable curve strands"
+ # A cloth hat with a slouched asymmetric crown and thin fur trim.
+ def hat_mesh():
+  r=[];ff=[];steps=32
+  for j,(z,rad,shift) in enumerate([(1.735,.102,0),(1.768,.102,-.004),
+                                    (1.801,.087,.014),(1.833,.062,.045),
+                                    (1.851,.038,.071),(1.838,.016,.103)]):
+   for k in range(steps):
+    a=math.tau*k/steps
+    r.append((shift+rad*math.cos(a),.004+rad*.98*math.sin(a),z))
+  for j in range(5):
+   for k in range(steps):
+    i=j*steps+k;n=j*steps+(k+1)%steps
+    ff.append((i,n,n+steps,i+steps))
+  me=bpy.data.meshes.new("fabric Santa cap");me.from_pydata(r,[],ff);me.update()
+  o=bpy.data.objects.new("Asymmetric soft fabric Santa cap",me)
+  bpy.context.collection.objects.link(o);me.materials.append(red)
+  for f in me.polygons:f.use_smooth=True
+  mod=o.modifiers.new("Cap soft cloth thickness","SOLIDIFY");mod.thickness=.004
+  return o
+ hat_mesh()
+ def ellipse(name,loc,scale,material):
+  bpy.ops.mesh.primitive_uv_sphere_add(segments=24,ring_count=12,location=loc)
+  ob=bpy.context.object;ob.name=name;ob.scale=scale
+  ob.data.materials.append(material)
+  for p in ob.data.polygons:p.use_smooth=True
+  return ob
+ # Trims are narrow; they must not resemble large white spheres.
+ ellipse("Santa hat soft wool brim",(0,-.002,1.729),(.103,.100,.013),silver_tip)
+ ellipse("Santa hat pompom",(.117,.006,1.837),(.018,.019,.018),silver_tip)
+ # Eye pupils project slightly in front of CC0 Vitruvian's eye surface.
  for sign in (-1,1):
-  ellipsoid("Santa cheek beard volume",(sign*.075,-.065,1.51),(.029,.035,.059),grey)
- # Fix hidden Vitruvian irises with separated iris and pupil surfaces.
- ids=set()
- for poly in face.data.polygons:
-  u,v=uv.data[poly.loop_indices[0]].uv
-  tile=1001+int(math.floor(u))+10*int(math.floor(v))
-  if tile==1005:ids.update(poly.vertices)
- eye_front=min((face.data.vertices[i].co.y for i in ids),default=-.08)
- black=material("Santa black pupil",(.01,.009,.008))
- clear=material("Santa eye catchlight",(.96,.95,.91))
- for sign in (-1,1):
-  x=sign*.0335;z=1.6344
-  ellipsoid("Human iris",(x,eye_front-.003,z),(.0064,.0018,.0064),iris)
-  ellipsoid("Human pupil",(x,eye_front-.0045,z),(.0027,.001,.003),black)
-  ellipsoid("Human eye glint",(x-.0018,eye_front-.0058,z+.002),(.0012,.0005,.0013),clear)
- report["eye_front_y"]=eye_front
- collar=material("Matte mechanical neck armour",(.041,.062,.081))
- ellipsoid("Mech collar",(0,.05,1.45),(.16,.13,.04),collar)
- for sign in (-1,1):
-  ellipsoid("Mech pauldron",(sign*.17,.05,1.35),(.13,.15,.062),collar)
+  x=sign*.0335
+  ellipse("Iris dark brown",(x,-.0704,1.6344),(.0058,.0015,.006),black)
+  ellipse("Pupil",(x,-.0721,1.6345),(.0026,.0008,.0028),black)
+  ellipse("Eye highlight",(x-.0016,-.0730,1.636),(.0010,.0005,.0012),clear)
+ # Mechanical shoulder collar is a dark, understated frame, not giant spheres.
+ ellipse("Recessed mechanical collar",(0,.07,1.433),(.12,.09,.026),armour)
+ for side in (-1,1):
+  ellipse("Red mechanical shoulder",(side*.175,.037,1.344),(.104,.11,.053),red)
+  ellipse("Shoulder metal fitting",(side*.147,-.068,1.354),(.027,.021,.028),warm_metal)
  def area(name,pos,power,size,rgb):
   dat=bpy.data.lights.new(name,"AREA");dat.energy=power;dat.shape="DISK";dat.size=size;dat.color=rgb
   obj=bpy.data.objects.new(name,dat);bpy.context.collection.objects.link(obj);obj.location=pos
   obj.rotation_euler=(Vector((0,-.03,1.63))-obj.location).to_track_quat("-Z","Y").to_euler()
- area("warm key",(.44,-.55,2.1),180,.85,(1,.83,.73))
- area("cool fill",(-.43,.03,1.9),225,.9,(.66,.78,1))
- area("eye catchlight",(-.10,-.54,1.77),70,.35,(1,1,1))
+ area("warm key",(.44,-.55,2.1),100,.85,(1,.82,.72))
+ area("cool fill",(-.43,.03,1.9),90,.9,(.64,.77,1))
+ area("eye catchlight",(-.10,-.54,1.77),35,.35,(1,1,1))
  w=bpy.data.worlds.new("Neutral portrait studio");w.use_nodes=True
  w.node_tree.nodes.get("Background").inputs["Color"].default_value=(.055,.065,.079,1)
  w.node_tree.nodes.get("Background").inputs["Strength"].default_value=.45
  sc=bpy.context.scene;sc.world=w;sc.render.engine="CYCLES";sc.cycles.device="CPU"
- sc.cycles.samples=48;sc.cycles.use_denoising=True
- sc.view_settings.exposure=-1.15
- sc.render.resolution_x=720;sc.render.resolution_y=720;sc.render.resolution_percentage=100
+ sc.cycles.samples=32;sc.cycles.use_denoising=True
+ sc.view_settings.exposure=-.95
+ sc.render.resolution_x=768;sc.render.resolution_y=768;sc.render.resolution_percentage=100
  sc.render.image_settings.file_format="PNG";sc.view_settings.view_transform="AgX"
  c=bpy.data.cameras.new("Face study 85mm equivalent")
  ob=bpy.data.objects.new("Face study camera",c);bpy.context.collection.objects.link(ob)
