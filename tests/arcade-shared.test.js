@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { catalog, gameById, gameHref } from '../arcade/catalog.js';
 import { createInput, createStepper } from '../arcade/controls.js';
 test('catalogue has 21 unique games and five families, each with a playable route',()=>{
-  assert.equal(catalog.length,21); assert.equal(new Set(catalog.map(g=>g.id)).size,20);
+  assert.equal(catalog.length,21); assert.equal(new Set(catalog.map(g=>g.id)).size,21);
   assert.equal(new Set(catalog.map(g=>g.family)).size,5);
   for(const g of catalog) assert.equal(gameById(g.id),g);
   assert.equal(gameById('missing'),undefined);
