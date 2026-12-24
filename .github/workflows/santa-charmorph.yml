@@ -14,6 +14,8 @@ jobs:
     timeout-minutes: 40
     steps:
       - uses: actions/checkout@v4
+      - name: Compile character script before expensive dependencies
+        run: python3 -m py_compile scripts/santa-mech/charmorph_face_gate.py
       - name: Verify Blender 5.3.1 CPU binary
         shell: bash
         run: |
