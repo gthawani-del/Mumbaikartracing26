@@ -5,17 +5,17 @@
   "renders": [
     {
       "view": "front",
-      "bytes": 650464,
+      "bytes": 699457,
       "file": "santa-front.png"
     },
     {
       "view": "profile",
-      "bytes": 705929,
+      "bytes": 741170,
       "file": "santa-profile.png"
     },
     {
       "view": "three-quarter",
-      "bytes": 682245,
+      "bytes": 720780,
       "file": "santa-three-quarter.png"
     }
   ],
@@ -44,8 +44,22 @@
     "age_skin_disp.1001.exr",
     "skin_disp.1001.exr"
   ],
-  "hair_strands": 7620,
-  "beard_volume_thickness_m": 0.042,
-  "groom_type": "jaw-contact 3D beard volume with 7,620 editable hair strands",
-  "blend_bytes": 22201040
+  "hair_method": "Cycles facial hair curves anchored via BVH raycasts onto aged human mesh",
+  "groom_beard_attempts": 12473,
+  "groom_beard_accepted": 6500,
+  "groom_moustache_attempts": 1644,
+  "groom_moustache_accepted": 1600,
+  "groom_brow_attempts": 900,
+  "groom_brow_accepted": 900,
+  "groom_temple_attempts": 14000,
+  "groom_temple_accepted": 159,
+  "hair_strands": 32859,
+  "beard_solid_shell": false,
+  "hair_styles": [
+    "beard",
+    "moustache",
+    "brow",
+    "temple"
+  ],
+  "blend_bytes": 31174361
 }
