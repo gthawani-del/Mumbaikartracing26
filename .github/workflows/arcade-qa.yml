@@ -5,6 +5,7 @@ on:
       - feature/santa-mech-arena-2026-12-24
       - fix/santa-mech-p0-camera-2026-12-25
       - fix/santa-mech-p0-scale-2026-12-25
+      - fix/santa-mech-p0-controls-2026-12-25
   pull_request:
     paths:
       - 'arcade/**'
