@@ -64,3 +64,16 @@ test('P0 spawn movement: centre is not inside a prop collider',()=>{
  for(let k=0;k<30;k++)state=sim.step(1/60,{x:0,y:1,action:false,boost:false,brake:false});
  assert.ok(state.hero.z< -1.0,'holding forward must move Santa at least 1 metre from centre, not pin him to z=.58');
 });
+
+test('P0 portrait: upper torso stays on screen during full north wall traverse',async()=>{
+ const {buildWorkshop}=await import('../arcade/robot-combat/workshop.js');
+ const {createChaseCamera}=await import('../arcade/robot-combat/camera.js');
+ const scene=new THREE.Scene(),camera=new THREE.PerspectiveCamera(55,390/844,.08,100);
+ buildWorkshop(scene,santaMechConfig);
+ const rig=createChaseCamera({scene,camera,halfSize:santaMechConfig.halfSize});
+ for(const x of [20,12,0,-12,-20]){
+  const m=rig.update({x,z:19.63},0);
+  assert.equal(m.upperVisible,true,'upper torso left portrait screen at north-wall x='+x);
+ }
+ rig.dispose();
+});
