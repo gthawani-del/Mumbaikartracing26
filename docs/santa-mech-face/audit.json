@@ -5,17 +5,17 @@
   "renders": [
     {
       "view": "front",
-      "bytes": 597768,
+      "bytes": 688082,
       "file": "santa-front.png"
     },
     {
       "view": "profile",
-      "bytes": 641415,
+      "bytes": 725397,
       "file": "santa-profile.png"
     },
     {
       "view": "three-quarter",
-      "bytes": 619828,
+      "bytes": 721565,
       "file": "santa-three-quarter.png"
     }
   ],
@@ -44,6 +44,7 @@
     "age_skin_disp.1001.exr",
     "skin_disp.1001.exr"
   ],
-  "eye_front_y": -0.06178208068013191,
-  "blend_bytes": 21195364
+  "hair_strands": 8080,
+  "groom_type": "tapered mesh foundation and 8,080 editable curve strands",
+  "blend_bytes": 22370320
 }
