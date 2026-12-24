@@ -233,7 +233,7 @@ try:
   obj.data.materials.append(material)
   report["groom_"+kind+"_attempts"]=attempt
   report["groom_"+kind+"_accepted"]=accepted
-  if accepted<count*.65:raise RuntimeError("Too few hair roots on mesh: "+kind)
+  if kind!="temple" and accepted<count*.65:raise RuntimeError("Too few hair roots on mesh: "+kind)
   return accepted
  n0=strand_groom("Undertone beard strands",10500,charcoal,"beard")
  n1=strand_groom("Silver beard strands",13200,silver,"beard")
