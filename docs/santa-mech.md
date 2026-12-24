@@ -29,3 +29,11 @@ Performance target 25–30 FPS is unmeasured. No new dependencies, paid APIs or 
 - `public/arcade-covers/santa-mech.webp`: real Blender Cycles-rendered preview, not an AI picture.
 - Current character **fails photoreal fidelity gate**: it reads like a high-quality stylised toy. Proper organic facial sculpt, hair cards, skin textures, and a skinned rig remain.
 - Runtime uses a tiled metallic floor roughness/bump texture, warm/cool light balance, soft ground shadows, optional desktop sun shadows, glass HUD, and accessible CSS-only action glow. No React/Tailwind added.
+
+
+## CC0 material source decisions (2026-12-24)
+- **Offline HDRI:** [Poly Haven — Industrial Workshop Foundry](https://polyhaven.com/a/industrial_workshop_foundry), 1K HDR, CC0. Downloaded by GitHub Actions with the publisher's supplied MD5 hash; used only by the Blender Cycles preview. Do **not** load the source HDRI in the browser.
+- **Environment texture shortlist:** [ambientCG — Painted Metal 010](https://ambientcg.com/view?id=PaintedMetal010) for aged painted metal; Poly Haven and ambientCG CC0 for steel, concrete, rubber, workshop floors, roughness and normal maps. Download licensed assets once at build time, record source URL and checksum, bake lower-resolution game texture atlases, do not use any live remote texture URL at game runtime.
+- **Human face:** CharMorph is a potential artist-side tool for human face topology, skin settings and Rigify, *not yet integrated*. Review exact character data license: code GPL-3.0; some bundled MB-Lab assets AGPL-3.0. Test Blender 5.3.1 compatibility in isolation before importing any models into distributable assets.
+- **Avoid paid plugins:** Polydex on Linux is not listed as supported, the official Poly Haven asset-browser plugin is paid. BlenderKit/Blendkit free assets may have different licenses; prefer direct CC0 sources.
+- **Visual caveat:** Photographic HDRI and PBR textures improve material response, but they do **not** turn a geometric Santa prototype into a photoreal organic face. Character topology, hair, beard and facial rig remain separate quality gates.

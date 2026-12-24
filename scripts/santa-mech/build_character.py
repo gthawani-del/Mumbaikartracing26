@@ -255,8 +255,20 @@ cam.rotation_euler=direction.to_track_quat('-Z','Y').to_euler()
 data.type='ORTHO';data.ortho_scale=5.3
 scene=bpy.context.scene;scene.camera=cam
 world=bpy.data.worlds.new('Dark steel workshop atmosphere');scene.world=world;world.use_nodes=True
-world.node_tree.nodes.get('Background').inputs['Color'].default_value=(.025,.041,.065,1)
-world.node_tree.nodes.get('Background').inputs['Strength'].default_value=.50
+background=world.node_tree.nodes.get('Background')
+background.inputs['Color'].default_value=(.025,.041,.065,1)
+background.inputs['Strength'].default_value=.50
+# CC0 photographic HDRI is for offline Cycles lighting only. Never bundle it into runtime.
+hdri_path=os.environ.get('SANTA_HDRI_PATH','')
+if hdri_path and os.path.isfile(hdri_path):
+    env=world.node_tree.nodes.new('ShaderNodeTexEnvironment')
+    env.image=bpy.data.images.load(hdri_path,check_existing=True)
+    env.image.colorspace_settings.name='Linear Rec.709'
+    world.node_tree.links.new(env.outputs['Color'],background.inputs['Color'])
+    background.inputs['Strength'].default_value=.45
+    print('SANTA_PHOTOGRAPHIC_HDRI',hdri_path)
+else:
+    print('SANTA_HDRI_NOT_PRESENT: fallback studio lighting')
 scene.render.engine='CYCLES';scene.cycles.device='CPU';scene.cycles.samples=18
 scene.cycles.use_denoising=True
 scene.render.resolution_x=960;scene.render.resolution_y=600;scene.render.resolution_percentage=100

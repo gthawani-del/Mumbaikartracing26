@@ -29,8 +29,19 @@ jobs:
           mkdir -p /tmp/blender
           tar -xf /tmp/blender.tar.xz -C /tmp/blender --strip-components=1
           /tmp/blender/blender -b --factory-startup --python-expr "import bpy; assert bpy.app.version[:3] == (5,3,1)"
+      - name: Fetch CC0 Poly Haven workshop HDRI for offline Cycles lighting
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p /tmp/santa-lighting
+          curl -fLsS --retry 3 --retry-delay 3 \
+            'https://dl.polyhaven.org/file/ph-assets/HDRIs/hdr/1k/industrial_workshop_foundry_1k.hdr' \
+            -o /tmp/santa-lighting/workshop.hdr
+          echo 'd65e13e0b4aff7fd0a2fa32a7c0fd4e3  /tmp/santa-lighting/workshop.hdr' | md5sum -c -
       - name: Generate Santa Mech game GLB + Cycles CPU preview
         shell: bash
+        env:
+          SANTA_HDRI_PATH: /tmp/santa-lighting/workshop.hdr
         run: |
           /tmp/blender/blender -b -t 4 --factory-startup --python \
             scripts/santa-mech/build_character.py -- "$GITHUB_WORKSPACE/output/santa-mech"
