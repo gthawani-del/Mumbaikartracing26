@@ -56,3 +56,11 @@ test('P0 camera: corners stay within perimeter and short obstruction fades then 
   follow.dispose();
  }
 });
+
+test('P0 spawn movement: centre is not inside a prop collider',()=>{
+ const sim=createRobotCombat(santaMechConfig,()=>.5);
+ let state=sim.getState();
+ assert.equal(state.hero.z,0);
+ for(let k=0;k<30;k++)state=sim.step(1/60,{x:0,y:1,action:false,boost:false,brake:false});
+ assert.ok(state.hero.z< -1.0,'holding forward must move Santa at least 1 metre from centre, not pin him to z=.58');
+});
