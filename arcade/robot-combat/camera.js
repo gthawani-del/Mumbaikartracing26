@@ -3,7 +3,10 @@ import * as THREE from 'three';
 // Static-world spherecast chase camera. Collision markers live on existing
 // workshop meshes, not on new art or physics-only invisible walls.
 const margin=.82;
-const worldOffset=new THREE.Vector3(3.2,3.9,9.7);
+// Only camera distance/FOV changes. Santa and every enemy mesh stay 1:1.
+const closeOffset=new THREE.Vector3(2.3,3.15,6.55);
+const crowdOffset=new THREE.Vector3(3.3,4.25,10.4);
+const worldOffset=new THREE.Vector3();
 const radius=.42,hitBuffer=.30;
 const origin=new THREE.Vector3(),desired=new THREE.Vector3(),direction=new THREE.Vector3();
 const result=new THREE.Vector3(),raised=new THREE.Vector3();
@@ -18,6 +21,7 @@ export function createChaseCamera({scene,camera,halfSize}){
  const fading=new Map();
  const edge=halfSize-margin;
  let distance=null,hidden=0,maxHidden=0,lastHit=null,lastSafe=0,lastClear=true,orbitAngle=null;
+ let crowdWeight=0,nearbyCount=0,lastCharacterFraction=0,lastFeetY=0,lastHeadY=0;
  const ray=new THREE.Ray();
  function hitBetween(start,end,spread=radius){
   const delta=new THREE.Vector3().subVectors(end,start);
@@ -58,8 +62,14 @@ export function createChaseCamera({scene,camera,halfSize}){
   mesh.material=Array.isArray(original)?original.map(fadeMat):fadeMat(original);
   fading.set(mesh,original);
  }
- function update(hero,dt=1/60){
+ function update(hero,dt=1/60,{nearEnemies=0}={}){
   const seconds=Math.max(0,Math.min(1/15,Number.isFinite(dt)?dt:0));
+  nearbyCount=Math.max(0,Number(nearEnemies)||0);
+  const targetCrowd=nearbyCount>=3?1:0;
+  crowdWeight+=(targetCrowd-crowdWeight)*(seconds===0?1:1-Math.exp(-2.6*seconds));
+  worldOffset.copy(closeOffset).lerp(crowdOffset,crowdWeight);
+  camera.fov=THREE.MathUtils.lerp(54,61,crowdWeight);
+  camera.updateProjectionMatrix();
   origin.set(hero.x,1.65,hero.z);
   const preferredAngle=Math.atan2(worldOffset.x,worldOffset.z);
   const horizontal=Math.hypot(worldOffset.x,worldOffset.z);
@@ -150,7 +160,12 @@ export function createChaseCamera({scene,camera,halfSize}){
   // A single torso point was incorrectly reported visible when a 2m-wide
   // close-up filled the whole phone. Check the projected upper-body bounds.
   const visible=inScreen&&torsoHeight<1.55;
-  const projectedUpperFraction=torsoHeight/2;
+  // Nominal character height is sampled for framing; do not modify meshes.
+  const footScreen=new THREE.Vector3(hero.x,.05,hero.z).project(camera);
+  const crownScreen=new THREE.Vector3(hero.x,3.25,hero.z).project(camera);
+  lastCharacterFraction=(crownScreen.y-footScreen.y)/2;
+  lastFeetY=(1-footScreen.y)/2;
+  lastHeadY=(1-crownScreen.y)/2;
   hidden=visible?0:hidden+seconds;maxHidden=Math.max(maxHidden,hidden);
   lastHit=hit?.mesh?.name??null;
   lastSafe=safe;
@@ -161,6 +176,8 @@ export function createChaseCamera({scene,camera,halfSize}){
   return {distance:distance??0,insideBounds:Math.abs(camera.position.x)<=edge+.001&&Math.abs(camera.position.z)<=edge+.001,
    upperVisible:lastClear,hiddenStreak:hidden,maxHiddenStreak:maxHidden,blocker:lastHit,
    spherecastRadius:radius,safeDistance:lastSafe,blockers:blockers.length,faded:fading.size,
+   characterFraction:lastCharacterFraction,feetY:lastFeetY,headY:lastHeadY,
+   fov:camera.fov,nearEnemies:nearbyCount,crowdWeight,
    position:{x:camera.position.x,y:camera.position.y,z:camera.position.z}};
  }
  function dispose(){restoreFade()}
