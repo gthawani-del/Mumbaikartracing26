@@ -77,6 +77,8 @@ jobs:
           git add docs/santa-mech-face
           if ! git diff --cached --quiet; then
             git commit -m 'evidence(santa): actual CharMorph Vitruvian face views'
+            git fetch origin feature/santa-mech-arena-2026-12-24
+            git rebase origin/feature/santa-mech-arena-2026-12-24
             git push origin HEAD:feature/santa-mech-arena-2026-12-24
           fi
       - uses: actions/upload-artifact@v4

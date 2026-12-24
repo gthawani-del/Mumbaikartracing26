@@ -48,6 +48,78 @@ try:
   if im.source=="FILE" and im.filepath and not im.packed_file and not os.path.isfile(bpy.path.abspath(im.filepath)):
    missing.append(im.name)
  report["missing_textures"]=missing[:30]
+ # The char.blend contains the mesh but not an automatically activated texture
+ # shader. Bind CC0 Vitruvian 4K face UDIM tile 1001 explicitly.
+ tex_root=src.parent/"textures"/"4K"
+ required=["Light_Skin_Color.1001.exr","Skin_Roughness.1001.exr","Skin_Age_Height.1001.exr","Skin_Height.1001.exr"]
+ missing_sources=[name for name in required if not (tex_root/name).is_file()]
+ if missing_sources:raise RuntimeError("Real CC0 4K face textures missing: "+str(missing_sources))
+ def load_img(name,non_color=False):
+  im=bpy.data.images.load(str(tex_root/name),check_existing=True)
+  if non_color:im.colorspace_settings.name="Non-Color"
+  return im
+ def skin_mat(name,face_tex=False):
+  mat=bpy.data.materials.new(name);mat.use_nodes=True
+  nodes=mat.node_tree.nodes;nodes.clear()
+  output=nodes.new("ShaderNodeOutputMaterial")
+  bsdf=nodes.new("ShaderNodeBsdfPrincipled")
+  bsdf.inputs["Base Color"].default_value=(.65,.34,.26,1)
+  bsdf.inputs["Roughness"].default_value=.51
+  bsdf.inputs["Subsurface Weight"].default_value=.16
+  mat.node_tree.links.new(bsdf.outputs["BSDF"],output.inputs["Surface"])
+  if face_tex:
+   color=nodes.new("ShaderNodeTexImage")
+   color.image=load_img("Light_Skin_Color.1001.exr")
+   mat.node_tree.links.new(color.outputs["Color"],bsdf.inputs["Base Color"])
+   rough=nodes.new("ShaderNodeTexImage")
+   rough.image=load_img("Skin_Roughness.1001.exr",True)
+   mat.node_tree.links.new(rough.outputs["Color"],bsdf.inputs["Roughness"])
+   age=nodes.new("ShaderNodeTexImage")
+   age.image=load_img("Skin_Age_Height.1001.exr",True)
+   pores=nodes.new("ShaderNodeTexImage")
+   pores.image=load_img("Skin_Height.1001.exr",True)
+   combine=nodes.new("ShaderNodeMixRGB");combine.blend_type="MIX"
+   combine.inputs[0].default_value=.58
+   mat.node_tree.links.new(pores.outputs["Color"],combine.inputs[1])
+   mat.node_tree.links.new(age.outputs["Color"],combine.inputs[2])
+   bump=nodes.new("ShaderNodeBump")
+   bump.inputs["Strength"].default_value=.28
+   bump.inputs["Distance"].default_value=.00075
+   mat.node_tree.links.new(combine.outputs["Color"],bump.inputs["Height"])
+   mat.node_tree.links.new(bump.outputs["Normal"],bsdf.inputs["Normal"])
+  return mat
+ skin=skin_mat("Vitruvian CC0 photographed aged human skin",True)
+ body=skin_mat("Vitruvian supporting skin base",False)
+ def eye_mat(name,color,rough):
+  m=bpy.data.materials.new(name);m.use_nodes=True
+  p=m.node_tree.nodes.get("Principled BSDF")
+  p.inputs["Base Color"].default_value=(*color,1)
+  p.inputs["Roughness"].default_value=rough
+  return m
+ sclera=eye_mat("Sclera off-white",(.76,.75,.69),.22)
+ iris=eye_mat("Iris brown",(.24,.105,.050),.19)
+ mouth=eye_mat("Human mouth",(.37,.105,.112),.50)
+ me=face.data
+ me.materials.clear()
+ for material in (skin,body,sclera,iris,mouth):me.materials.append(material)
+ uv=me.uv_layers.get("VitruvianUV_UDIM") or me.uv_layers.active
+ assert uv,"Vitruvian UV map missing"
+ me.uv_layers.active=uv
+ face_count=0;tile_counts={}
+ for poly in me.polygons:
+  u,v=uv.data[poly.loop_indices[0]].uv
+  tile=1001+int(math.floor(u))+10*int(math.floor(v))
+  tile_counts[tile]=tile_counts.get(tile,0)+1
+  if tile==1001:poly.material_index=0;face_count+=1
+  elif tile==1005:poly.material_index=2
+  elif tile==1007:poly.material_index=3
+  elif tile in (1006,1008):poly.material_index=4
+  else:poly.material_index=1
+ report["face_texture_polygons"]=face_count
+ report["uv_tile_polygon_counts"]=tile_counts
+ report["real_face_texture_files"]=required
+ assert face_count>1000,"Vitruvian face UV tile 1001 was not mapped"
+
  for ob in bpy.context.scene.objects:
   if ob!=face and ob.type in ("MESH","CURVE","LIGHT","CAMERA","FONT"):ob.hide_render=True
  face.hide_render=False
@@ -98,7 +170,8 @@ try:
  w.node_tree.nodes.get("Background").inputs["Color"].default_value=(.055,.065,.079,1)
  w.node_tree.nodes.get("Background").inputs["Strength"].default_value=.45
  sc=bpy.context.scene;sc.world=w;sc.render.engine="CYCLES";sc.cycles.device="CPU"
- sc.cycles.samples=32;sc.cycles.use_denoising=True
+ sc.cycles.samples=48;sc.cycles.use_denoising=True
+ sc.view_settings.exposure=-1.15
  sc.render.resolution_x=720;sc.render.resolution_y=720;sc.render.resolution_percentage=100
  sc.render.image_settings.file_format="PNG";sc.view_settings.view_transform="AgX"
  c=bpy.data.cameras.new("Face study 85mm equivalent")
