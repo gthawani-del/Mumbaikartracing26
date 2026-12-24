@@ -5,6 +5,7 @@ import {santaMechConfig} from '../robot-combat/config.js';
 import {createMechVisual} from '../robot-combat/characters.js';
 import {buildWorkshop} from '../robot-combat/workshop.js';
 import {createCombatEffects} from '../robot-combat/effects.js';
+import {createChaseCamera} from '../robot-combat/camera.js';
 
 // A real Blender 5.3.1 GLB is used if present; the procedural prototype is an error fallback.
 function loadBlenderSanta(view,alive){
@@ -45,6 +46,7 @@ function makeContactShadow(){
 export function createGame({scene,camera,emit,rng}){
  const cfg=santaMechConfig, sim=createRobotCombat(cfg,rng);
  buildWorkshop(scene,cfg);
+ const chase=createChaseCamera({scene,camera,halfSize:cfg.halfSize});
  let alive=true;
  const santa=createMechVisual({santa:true});
  santa.group.name='player';scene.add(santa.group);
@@ -87,11 +89,10 @@ export function createGame({scene,camera,emit,rng}){
    else v.group.rotation.z=0;
   }
   effects.update(dt,s);
-  const cameraTarget=new THREE.Vector3(s.hero.x+3.2,5.5,s.hero.z+9.7);
-  camera.position.lerp(cameraTarget,dt===0?1:1-Math.exp(-5*dt));
-  if(shake>0)camera.position.x+=(rng()-.5)*shake*.5;
-  camera.lookAt(s.hero.x,1.55,s.hero.z-5);
   camera.fov=55;camera.updateProjectionMatrix();
+  chase.update(s.hero,dt);
+  // Tiny rotational impact only: moving the camera would break wall clearance.
+  if(shake>0)camera.rotation.z+=(rng()-.5)*shake*.008;
   const snow=s.pulseCooldown>0?'SNOW '+Math.ceil(s.pulseCooldown)+'s':'SNOW READY';
   const message=s.status==='won'?'Workshop secured. Santa wins!':s.status==='lost'?'Workshop breached. Try again.':'SPACE / FIRE · SHIFT / DASH · B / SNOW PULSE';
   return {
@@ -101,8 +102,10 @@ export function createGame({scene,camera,emit,rng}){
    message
   };
  }
- return {step,effectsMetrics:effects.metrics,dispose(){
-  alive=false;effects.dispose();
+ return {step,effectsMetrics:effects.metrics,
+  cameraMetrics:()=>({...chase.metrics(),hero:sim.getState().hero}),
+  dispose(){
+  alive=false;chase.dispose();effects.dispose();
   shadowTexture.dispose();shadowGeometry.dispose();shadowMaterial.dispose();
  }};
 }

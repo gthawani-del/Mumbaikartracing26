@@ -3,7 +3,7 @@ export const santaMechConfig={
  id:'santa-mech',
  duration:60,
  halfSize:22,
- player:{x:0,z:13,health:100,radius:.88,speed:7.5},
+ player:{x:0,z:0,health:100,radius:.88,speed:7.5},
  enemies:{
   scout:{health:66,speed:2.35,radius:.8,preferredDistance:1.6,ranged:false},
   sentry:{health:86,speed:1.55,radius:.95,preferredDistance:9,ranged:true}
@@ -11,7 +11,7 @@ export const santaMechConfig={
  obstacles:[
   {x:-9,z:5,radius:2.1},{x:9,z:5,radius:2.1},
   {x:-9,z:-8,radius:2.1},{x:9,z:-8,radius:2.1},
-  {x:0,z:-2,radius:1.7}
+  {x:6,z:-2,radius:1.7}
  ],
  spawns:[
   {kind:'scout',x:-6,z:-15,at:0},{kind:'scout',x:7,z:-13,at:0},

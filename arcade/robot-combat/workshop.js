@@ -2,6 +2,7 @@ import * as THREE from 'three';
 const mat=(color,metalness=.48,roughness=.57,emissive=0)=>new THREE.MeshStandardMaterial({color,metalness,roughness,emissive,emissiveIntensity:emissive?.5:0});
 const make=(parent,g,m,x,y,z)=>{const o=new THREE.Mesh(g,m);o.position.set(x,y,z);parent.add(o);return o};
 const box=(p,m,x,y,z,w,h,d)=>make(p,new THREE.BoxGeometry(w,h,d),m,x,y,z);
+const cameraBlock=o=>{o.userData.cameraBlocker=true;return o};
 function grungeMaps(){
  const n=96,base=new Uint8Array(n*n*4),rough=new Uint8Array(n*n*4);
  const noise=(x,y)=>{const v=Math.sin(x*127.1+y*311.7)*43758.5453;return v-Math.floor(v)};
@@ -36,14 +37,14 @@ export function buildWorkshop(scene,config){
   box(scene,dark,0,.01,i,h*2,.015,.06);
  }
  for(const side of [-1,1]){
-  box(scene,steel,side*h,2.6,0,.6,5.2,h*2+.8);
-  box(scene,steel,0,2.6,side*h,h*2+.8,5.2,.6);
+  const xWall=cameraBlock(box(scene,steel,side*h,2.6,0,.6,5.2,h*2+.8));xWall.name='camera-wall';
+  const zWall=cameraBlock(box(scene,steel,0,2.6,side*h,h*2+.8,5.2,.6));zWall.name='camera-wall';
   box(scene,gold,side*(h-.1),.11,0,.12,.12,h*2);
   box(scene,gold,0,.11,side*(h-.1),h*2,.12,.12);
  }
  for(const o of config.obstacles){
   const crates=new THREE.Group();crates.position.set(o.x,0,o.z);scene.add(crates);
-  box(crates,dark,0,.7,0,2.7,1.4,2.7);
+  const crate=cameraBlock(box(crates,dark,0,.7,0,2.7,1.4,2.7));crate.name='camera-crate';
   box(crates,red,0,1.45,0,2.82,.19,2.82);
   box(crates,steel,0,.77,-1.40,2.77,1.22,.09);
   for(const x of [-1.18,1.18])box(crates,gold,x,.75,-1.48,.11,1.2,.08);
@@ -52,7 +53,7 @@ export function buildWorkshop(scene,config){
  // Long shelving, overhead pipes and holiday workshop machinery outside combat lanes.
  for(const x of [-18,18]){
   for(const z of [-15,0,15]){
-   box(scene,dark,x,2.1,z,2.1,4.2,4.9);
+   const rack=cameraBlock(box(scene,dark,x,2.1,z,2.1,4.2,4.9));rack.name='camera-shelf';
    for(let y=.65;y<4;y+=1.05){
     box(scene,steel,x,y,z,2.4,.12,4.8);
     box(scene,red,x,y+.28,z-.9,.75,.46,.85);
@@ -71,7 +72,7 @@ export function buildWorkshop(scene,config){
   }
  }
  // A distinct workshop focal point beyond the arena, readable from third-person view.
- box(scene,red,0,3,-21,11,5,1.2);
+ const facade=cameraBlock(box(scene,red,0,3,-21,11,5,1.2));facade.name='camera-facade';
  box(scene,dark,0,2.1,-21.75,4.8,2.1,.15);
  for(const x of [-4.2,4.2])box(scene,gold,x,3.7,-21.75,.28,2.9,.16);
  // Sparse snow drifts, outside navigation obstacles.

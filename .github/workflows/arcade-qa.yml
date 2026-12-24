@@ -3,6 +3,7 @@ on:
   push:
     branches:
       - feature/santa-mech-arena-2026-12-24
+      - fix/santa-mech-p0-camera-2026-12-25
   pull_request:
     paths:
       - 'arcade/**'
@@ -52,6 +53,51 @@ jobs:
         if: always()
         with:
           name: santa-effects-browser-qa
+          path: qa-output/
+          if-no-files-found: ignore
+          retention-days: 7
+
+  p0-camera-portrait:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/fix/santa-mech-p0-camera-2026-12-25'
+    needs: test-build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 13
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci
+      - run: npm install --no-save playwright@1.56.1
+      - run: npx playwright install --with-deps chromium
+      - name: Ensure FFmpeg can export actual H.264 MP4
+        run: if ! command -v ffmpeg >/dev/null; then sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg; fi
+      - name: Real gameplay portrait video, wall and corner tour
+        shell: bash
+        run: |
+          npm run dev -- --host 127.0.0.1 > /tmp/p0-vite.log 2>&1 &
+          for i in {1..40}; do
+            if curl -fsS http://127.0.0.1:5173/arcade/ >/dev/null; then break; fi
+            sleep 1
+          done
+          set +e
+          node scripts/santa-mech/p0-camera-capture.mjs | tee p0-capture.log
+          CODE=$?
+          set -e
+          mkdir -p qa-output
+          cp p0-capture.log qa-output/capture.log
+          test -s qa-output/p0-camera-portrait.webm
+          ffmpeg -hide_banner -loglevel error -y \
+            -i qa-output/p0-camera-portrait.webm -vf 'fps=24,scale=390:844' \
+            -c:v libx264 -preset veryfast -crf 27 -pix_fmt yuv420p -an \
+            qa-output/p0-camera-portrait-60s.mp4
+          ffprobe -v error -show_entries format=duration -of csv=p=0 qa-output/p0-camera-portrait-60s.mp4
+          exit "$CODE"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: santa-p0-camera-portrait-evidence
           path: qa-output/
           if-no-files-found: ignore
           retention-days: 7
