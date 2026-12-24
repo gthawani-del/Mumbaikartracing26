@@ -86,8 +86,10 @@ export function createChaseCamera({scene,camera,halfSize}){
   }else restoreFade();
   // The aiming point must follow boom compression: the old fixed 4.3 m
   // look-ahead pushed Santa out of the portrait viewport beside the north wall.
-  const lookAhead=THREE.MathUtils.clamp((distance-2.1)*.65,.45,4.3);
-  camera.lookAt(hero.x,1.90,hero.z-lookAhead);
+  // In compressed wall/corner views, centre the upper torso; restore
+  // forward space only as the camera clears 6.5 m behind the character.
+  const lookAhead=THREE.MathUtils.clamp(distance-6.5,0,4.3);
+  camera.lookAt(hero.x,2.05,hero.z-lookAhead);
   camera.updateMatrixWorld(true);
   const upper=new THREE.Vector3(hero.x,2.1,hero.z);
   const projected=upper.clone().project(camera);
