@@ -4,7 +4,7 @@ const grid=document.querySelector('#games'),filters=document.querySelector('#fil
 function card(g,href=gameHref(g)){
  const a=document.createElement('a');a.className=g.id==='santa-mech'?'game-card game-card--featured':'game-card';a.href=href;a.style.setProperty('--accent',g.accent||'#c6f47e');
  const art=document.createElement('div');art.className='card-art';
- const img=document.createElement('img');img.src='/arcade-covers/'+g.id+(g.id==='santa-mech'?'.svg':'.webp');img.alt='';img.loading='lazy';img.addEventListener('error',()=>img.remove());art.append(img);
+ const img=document.createElement('img');img.src='/arcade-covers/'+g.id+'.webp';img.alt='';img.loading='lazy';img.addEventListener('error',()=>img.remove());art.append(img);
  const tag=document.createElement('span');tag.className='family-tag';tag.textContent=g.family;art.append(tag);if(g.id==='santa-mech'){const badge=document.createElement('span');badge.className='feature-ribbon';badge.textContent='★ NEW · FEATURED';art.append(badge)}
  const text=document.createElement('div');text.className='card-copy';const h=document.createElement('h2');h.textContent=g.name;const p=document.createElement('p');p.textContent=g.description;
  const play=document.createElement('span');play.className='play-chip';play.textContent='▶';play.setAttribute('aria-hidden','true');text.append(h,p,play);a.append(art,text);return a;

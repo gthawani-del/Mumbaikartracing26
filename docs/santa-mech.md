@@ -21,3 +21,11 @@ Touch: thumbpad to move/strafe, hold Gatling to shoot, Dash and Snow pulse butto
 5. Explicit approval before merging/deploying to production.
 
 Performance target 25–30 FPS is unmeasured. No new dependencies, paid APIs or 3D-generation credits are required for the prototype.
+
+## Blender 5.3.1 production
+- `scripts/santa-mech/build_character.py`: CPU-only Blender scene with metal/skin/ceramic materials, articulated rigid pivots and Cycles area lighting.
+- `public/assets/santa-mech/santa-mech.glb`: exported Blender character (1,082,940 bytes), loaded asynchronously by the game with fallback.
+- `public/assets/santa-mech/santa-mech-source.blend`: editable asset source.
+- `public/arcade-covers/santa-mech.webp`: real Blender Cycles-rendered preview, not an AI picture.
+- Current character **fails photoreal fidelity gate**: it reads like a high-quality stylised toy. Proper organic facial sculpt, hair cards, skin textures, and a skinned rig remain.
+- Runtime uses a tiled metallic floor roughness/bump texture, warm/cool light balance, soft ground shadows, optional desktop sun shadows, glass HUD, and accessible CSS-only action glow. No React/Tailwind added.
