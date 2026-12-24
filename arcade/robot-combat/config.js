@@ -11,7 +11,7 @@ export const santaMechConfig={
  obstacles:[
   {x:-9,z:5,radius:2.1},{x:9,z:5,radius:2.1},
   {x:-9,z:-8,radius:2.1},{x:9,z:-8,radius:2.1},
-  {x:0,z:-2,radius:1.7}
+  {x:6,z:-2,radius:1.7}
  ],
  spawns:[
   {kind:'scout',x:-6,z:-15,at:0},{kind:'scout',x:7,z:-13,at:0},
