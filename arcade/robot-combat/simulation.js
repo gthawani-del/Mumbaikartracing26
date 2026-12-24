@@ -7,6 +7,9 @@ export function createRobotCombat(config,rng=Math.random){
  const limit=config.halfSize??22, radius=config.player.radius??.83;
  const hero={x:config.player.x??0,z:config.player.z??12,health:config.player.health??100,heading:0};
  const enemies=config.spawns.map((s,id)=>({id,kind:s.kind,x:s.x,z:s.z,at:s.at??0,active:(s.at??0)===0,dead:false,hp:config.enemies[s.kind].health,cooldown:.75+rng()*.6,frozen:0,heading:0}));
+ const nearest=enemies.filter(e=>e.active).reduce((best,e)=>
+  !best||Math.hypot(e.x-hero.x,e.z-hero.z)<Math.hypot(best.x-hero.x,best.z-hero.z)?e:best,null);
+ if(nearest)hero.heading=Math.atan2(nearest.x-hero.x,-(nearest.z-hero.z));
  const shots=[];let shotId=0,elapsed=0,score=0,status='playing',fireCooldown=0,pulseCooldown=0,dashCooldown=0,dashTime=0,kills=0;
  const events=[];
  function event(type,x,z){events.push({type,x,z})}
