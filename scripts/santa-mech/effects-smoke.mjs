@@ -37,7 +37,9 @@ try{
   await page.screenshot({path:'qa-output/santa-effects-'+target.id+'.png'});
   await page.keyboard.up('Space');
   await page.keyboard.up('KeyW');
-  await page.keyboard.press('KeyB');
+  await page.keyboard.down('KeyB');
+  await page.waitForTimeout(110);
+  await page.keyboard.up('KeyB');
   await page.waitForTimeout(140);
   const after=await page.evaluate(()=>window.arcadeDiagnostics);
   assert.ok(after.effects.activeIce>0,'Snow pulse particles never emitted');

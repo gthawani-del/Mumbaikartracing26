@@ -28,7 +28,7 @@ jobs:
   santa-effects-browser:
     if: github.event_name == 'push' && github.ref == 'refs/heads/feature/santa-mech-arena-2026-12-24'
     needs: test-build
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
