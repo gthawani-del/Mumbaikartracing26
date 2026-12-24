@@ -19,3 +19,10 @@
 @media(max-width:1200px){.keyboard-guide{display:none}}
 @media(pointer:coarse){.utility-button{width:48px;height:48px}}
 @media(max-width:600px) and (orientation:portrait){.hud-detail{top:max(122px,calc(env(safe-area-inset-top) + 120px))}}
+
+/* Santa Mech is featured without changing the card layout of existing games. */
+.game-card--featured{grid-column:span 2;border-color:#da785c;box-shadow:0 0 0 1px #c967433b,0 14px 45px #0005}
+.game-card--featured .card-art{aspect-ratio:16/7;background:#101e2b}
+.game-card--featured .card-copy{min-height:91px}
+.feature-ribbon{position:absolute;right:12px;top:12px;background:#ffbd74;color:#251a15;padding:7px 10px;border-radius:5px;font-size:10px;font-weight:900;letter-spacing:.04em}
+@media(max-width:680px){.game-card--featured .card-art{aspect-ratio:16/9}}

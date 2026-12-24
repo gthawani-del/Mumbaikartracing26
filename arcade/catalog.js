@@ -1,5 +1,6 @@
 const g=(id,name,family,description,profile,accent,route)=>({id,name,family,description,profile,accent,route});
 export const catalog=[
+ g('santa-mech','Santa Mech: Workshop Defence','Arena','Santa powers up for a 60-second robot-combat showdown.','santa','#ff6f54'),
  g('neon-bike','Neon Breaker','Racing','High-speed night circuit with rival combat.','bike','#d9ff5b'),
  g('formula','Apex Formula','Racing','Chase the finish on a purpose-built circuit.','race','#ff6b42'),
  g('mumbai-street','Mumbai Street Racing','Racing','Three laps through Marine Drive.','native','#ffbd6d','/marine-drive.html?race=1'),
@@ -25,6 +26,7 @@ export const families=['Racing','Aerial','Marine','Arena','Arcade'];
 export const gameById=id=>catalog.find(g=>g.id===id);
 export const gameHref=game=>game.route || '/arcade/play.html?game='+encodeURIComponent(game.id);
 export const profiles={
+ santa:{axis:'Move / strafe',action:'Gatling',boost:'Dash',brake:'Snow pulse'},
  bike:{axis:'Steer / accelerate',action:'Pulse',boost:'Boost',brake:'Brake'},
  race:{axis:'Steer / accelerate',boost:'Boost',brake:'Brake'},
  flight:{axis:'Pilot',action:'Fire',boost:'Boost',brake:'Brake'},
