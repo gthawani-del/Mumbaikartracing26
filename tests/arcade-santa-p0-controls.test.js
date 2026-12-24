@@ -19,7 +19,7 @@ test('P0 Controls: movement direction tracks camera right in an angled chase vie
  for(let i=0;i<16;i++)state=game.step(1/60,{...idle,x:1});
  const end=game.cameraMetrics().hero;
  const moved=new THREE.Vector3(end.x-start.x,0,end.z-start.z).normalize();
- assert.ok(moved.dot(right)>.88,'joystick right must move toward camera right, dot='+moved.dot(right));
+ assert.ok(moved.dot(right)>.985,'joystick right must move toward camera right, dot='+moved.dot(right));
  game.dispose();
 });
 
