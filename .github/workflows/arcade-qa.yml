@@ -102,3 +102,47 @@ jobs:
           path: qa-output/
           if-no-files-found: ignore
           retention-days: 7
+
+  p0-scale-portrait:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/fix/santa-mech-p0-scale-2026-12-25'
+    needs: test-build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 16
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci
+      - run: npm install --no-save playwright@1.56.1
+      - run: npx playwright install --with-deps chromium
+      - name: Confirm H264 encoding is available
+        run: if ! command -v ffmpeg >/dev/null; then sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg; fi
+      - name: Capture 60s portrait phone viewport and actual scale telemetry
+        shell: bash
+        run: |
+          npm run dev -- --host 127.0.0.1 >/tmp/p0-scale-vite.log 2>&1 &
+          for i in {1..40}; do
+            if curl -fsS http://127.0.0.1:5173/arcade/ >/dev/null; then break; fi
+            sleep 1
+          done
+          set +e
+          node scripts/santa-mech/p0-scale-capture.mjs | tee /tmp/p0-scale.log
+          CODE=$?
+          set -e
+          cp /tmp/p0-scale.log qa-output/capture.log
+          test -s qa-output/p0-scale-recording.webm
+          ffmpeg -hide_banner -loglevel error -y \
+            -i qa-output/p0-scale-recording.webm -vf 'fps=24,scale=390:844' \
+            -c:v libx264 -preset veryfast -crf 26 -pix_fmt yuv420p -an \
+            qa-output/p0-scale-portrait-60s.mp4
+          ffprobe -v error -show_entries format=duration -of csv=p=0 qa-output/p0-scale-portrait-60s.mp4
+          exit "$CODE"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: santa-p0-scale-portrait
+          path: qa-output/
+          if-no-files-found: ignore
+          retention-days: 7
