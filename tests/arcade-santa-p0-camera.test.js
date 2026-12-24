@@ -21,3 +21,38 @@ test('P0 camera: spawn view stays inside arena at portrait viewport',()=>{
  assert.ok(Math.abs(camera.position.z)<=bound,'escaped on Z');
  game.dispose();
 });
+
+test('P0 camera: spherecast pulls camera before an obstructing wall',async()=>{
+ const {createChaseCamera}=await import('../arcade/robot-combat/camera.js');
+ const scene=new THREE.Scene(),camera=new THREE.PerspectiveCamera(55,390/844,.08,100);
+ const wall=new THREE.Mesh(new THREE.BoxGeometry(12,5,.6),new THREE.MeshStandardMaterial());
+ wall.position.set(0,2.3,4);wall.userData.cameraBlocker=true;scene.add(wall);
+ const rig=createChaseCamera({scene,camera,halfSize:22});
+ const metric=rig.update({x:0,z:0},0);
+ assert.ok(metric.blocker,'spherecast must identify blocking geometry');
+ assert.ok(metric.safeDistance<4.5,'camera must pull inside obstruction');
+ assert.ok(camera.position.z<4,'no camera through wall');
+ assert.ok(metric.insideBounds);
+ rig.dispose();
+});
+test('P0 camera: corners stay within perimeter and short obstruction fades then restores',async()=>{
+ const {createChaseCamera}=await import('../arcade/robot-combat/camera.js');
+ const scene=new THREE.Scene(),camera=new THREE.PerspectiveCamera(55,390/844,.08,100);
+ const wall=new THREE.Mesh(new THREE.BoxGeometry(10,5,.5),new THREE.MeshStandardMaterial({color:'grey'}));
+ wall.position.set(0,2,1.6);wall.userData.cameraBlocker=true;scene.add(wall);
+ const oldMaterial=wall.material;
+ const rig=createChaseCamera({scene,camera,halfSize:22});
+ const close=rig.update({x:0,z:0},0);
+ assert.ok(close.distance<2.5,'clipped camera must pull in close');
+ assert.ok(camera.position.y>=4,'short-range camera should raise');
+ assert.ok(close.faded>0,'near occluder should become transparent');
+ rig.dispose();
+ assert.equal(wall.material,oldMaterial,'materials restore when camera goes away');
+ for(const [x,z] of [[20.95,20.95],[-20.95,20.95],[20.95,-20.95],[-20.95,-20.95]]){
+  const testScene=new THREE.Scene(),view=new THREE.PerspectiveCamera(55,390/844,.08,100);
+  const follow=createChaseCamera({scene:testScene,camera:view,halfSize:22});
+  const m=follow.update({x,z},0);
+  assert.ok(m.insideBounds,'escaped at corner '+x+','+z);
+  follow.dispose();
+ }
+});
