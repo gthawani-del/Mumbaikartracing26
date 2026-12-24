@@ -33,7 +33,7 @@ try{
   m=await page.evaluate(()=>window.arcadeDiagnostics);
   if(!m?.camera?.hero){errors.push('Camera telemetry absent');break}
   const cm=m.camera,h=cm.hero;
-  if(goal<route.length-1&&Math.hypot(route[goal][0]-h.x,route[goal][1]-h.z)<1)goal++;
+  if(goal<route.length-1&&Math.hypot(route[goal][0]-h.x,route[goal][1]-h.z)<1.45)goal++;
   const dx=route[goal][0]-h.x,dz=route[goal][1]-h.z;
   const move=Math.abs(dz)>.8?(dz<0?'KeyW':'KeyS'):Math.abs(dx)>.8?(dx>0?'KeyD':'KeyA'):null;
   await setKeys([move,h.health<45?'Space':null].filter(Boolean));
