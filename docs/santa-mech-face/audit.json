@@ -5,17 +5,17 @@
   "renders": [
     {
       "view": "front",
-      "bytes": 604677,
+      "bytes": 597768,
       "file": "santa-front.png"
     },
     {
       "view": "profile",
-      "bytes": 624128,
+      "bytes": 641415,
       "file": "santa-profile.png"
     },
     {
       "view": "three-quarter",
-      "bytes": 623257,
+      "bytes": 619828,
       "file": "santa-three-quarter.png"
     }
   ],
@@ -44,5 +44,6 @@
     "age_skin_disp.1001.exr",
     "skin_disp.1001.exr"
   ],
-  "blend_bytes": 19937251
+  "eye_front_y": -0.06178208068013191,
+  "blend_bytes": 21195364
 }
