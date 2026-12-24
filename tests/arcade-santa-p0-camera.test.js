@@ -77,3 +77,28 @@ test('P0 portrait: upper torso stays on screen during full north wall traverse',
  }
  rig.dispose();
 });
+
+
+test('P0 regression: near-wall camera must not become extreme face close-up',async()=>{
+ const {buildWorkshop}=await import('../arcade/robot-combat/workshop.js');
+ const {createChaseCamera}=await import('../arcade/robot-combat/camera.js');
+ const points=[
+  [0,0],[0,20.4],[20.4,20.4],[-20.4,20.4],
+  [20.4,-20.4],[-20.4,-20.4],[19.5,15.5],[-19.5,-15.5],
+  [20.4,0],[-20.4,0],[0,-20.4]
+ ];
+ for(const [x,z] of points){
+  const scene=new THREE.Scene(),camera=new THREE.PerspectiveCamera(55,390/844,.08,100);
+  buildWorkshop(scene,santaMechConfig);
+  const rig=createChaseCamera({scene,camera,halfSize:santaMechConfig.halfSize});
+  let metrics;
+  for(let i=0;i<36;i++)metrics=rig.update({x,z},1/60);
+  const torso=new THREE.Vector3(x,2.05,z).project(camera);
+  const head=new THREE.Vector3(x,3.05,z).project(camera);
+  assert.ok(metrics.insideBounds,'camera escaped at '+x+','+z);
+  assert.ok(metrics.distance>=3.5,'extreme camera closeup at '+x+','+z+' distance='+metrics.distance);
+  assert.ok(head.y>-0.92&&head.y<.92,'head out of portrait at '+x+','+z+' screenY='+head.y);
+  assert.ok(torso.y>-0.88&&torso.y<.88,'upper torso out of portrait at '+x+','+z);
+  rig.dispose();
+ }
+});
