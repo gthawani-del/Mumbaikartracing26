@@ -76,3 +76,12 @@ test('Santa effects: real events trigger bounded reusable visual pools',()=>{
  assert.equal(scene.getObjectByName('combat-vfx-particles'),undefined);
  assert.equal(scene.getObjectByName('combat-vfx-tracers'),undefined);
 });
+
+test('Workshop overhead machinery never intersects the third-person camera height',()=>{
+ const scene=new THREE.Scene(),camera=new THREE.PerspectiveCamera(55,1.6,.1,200);
+ createGame({scene,camera,emit(){},rng:()=>.5});
+ const beams=[];
+ scene.traverse(o=>{if(o.name==='workshop-overhead')beams.push(o)});
+ assert.ok(beams.length>=8);
+ assert.ok(beams.every(o=>o.position.y>8),'all overhead beams must clear the 5.5m chase camera');
+});

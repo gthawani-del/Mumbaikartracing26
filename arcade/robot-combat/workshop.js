@@ -27,7 +27,7 @@ export function buildWorkshop(scene,config){
  sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);sun.shadow.camera.left=-25;sun.shadow.camera.right=25;
  sun.shadow.camera.top=25;sun.shadow.camera.bottom=-25;sun.shadow.camera.near=.5;sun.shadow.camera.far=65;sun.shadow.bias=-.00025;
  scene.add(sun);
- const floor=new THREE.MeshStandardMaterial({color:0x7895a8,metalness:.65,roughness:.34,...grungeMaps(),bumpScale:.015});
+ const floor=new THREE.MeshStandardMaterial({color:0xa6b4bd,metalness:.28,roughness:.42,...grungeMaps(),bumpScale:.015});
  const steel=mat(0x304654),dark=mat(0x152631),red=mat(0x993b43),gold=mat(0xdaa457),snow=mat(0xc1e2e9,.15,.84),light=mat(0x9eefff,.2,.3,0x4cbcd3);
  const h=config.halfSize;
  const floorMesh=box(scene,floor,0,-.14,0,h*2+.7,.3,h*2+.7);floorMesh.receiveShadow=true;
@@ -61,13 +61,13 @@ export function buildWorkshop(scene,config){
   }
  }
  for(const x of [-19,-10,0,10,19]){
-  box(scene,steel,x,4.9,0,.36,.33,h*2);
-  for(const z of [-19,-7,7,19])box(scene,gold,x,4.70,z,.38,.045,.55);
+  const roofBeam=box(scene,steel,x,8.9,0,.36,.33,h*2);roofBeam.name='workshop-overhead';
+  for(const z of [-19,-7,7,19])box(scene,gold,x,8.70,z,.38,.045,.55);
  }
  for(const z of [-16,0,16]){
-  box(scene,steel,0,5.1,z,h*2,.23,.22);
+  const crossBeam=box(scene,steel,0,9.1,z,h*2,.23,.22);crossBeam.name='workshop-overhead';
   for(const x of [-15,0,15]){
-   const fixture=box(scene,light,x,4.94,z,2.4,.08,.5);fixture.material=light;
+   const fixture=box(scene,light,x,8.94,z,2.4,.08,.5);fixture.material=light;
   }
  }
  // A distinct workshop focal point beyond the arena, readable from third-person view.
