@@ -36,7 +36,7 @@ try:
   available={x.name for x in m.core.morphs_l2 if x.name}
   report["available_morph_count"]=len(available)
   if "Age_Old" in available:
-   m.core.prop_set("Age_Old",.78)
+   m.core.prop_set("Age_Old",1.0)
    if "Gender_Male" in available:m.core.prop_set("Gender_Male",.85)
    m.update()
    report["age_morph_applied"]=True
@@ -65,7 +65,7 @@ try:
   bsdf=nodes.new("ShaderNodeBsdfPrincipled")
   bsdf.inputs["Base Color"].default_value=(.65,.34,.26,1)
   bsdf.inputs["Roughness"].default_value=.51
-  bsdf.inputs["Subsurface Weight"].default_value=.16
+  bsdf.inputs["Subsurface Weight"].default_value=.075
   mat.node_tree.links.new(bsdf.outputs["BSDF"],output.inputs["Surface"])
   if face_tex:
    color=nodes.new("ShaderNodeTexImage")
@@ -83,8 +83,8 @@ try:
    mat.node_tree.links.new(pores.outputs["Color"],combine.inputs[1])
    mat.node_tree.links.new(age.outputs["Color"],combine.inputs[2])
    bump=nodes.new("ShaderNodeBump")
-   bump.inputs["Strength"].default_value=.28
-   bump.inputs["Distance"].default_value=.00075
+   bump.inputs["Strength"].default_value=.45
+   bump.inputs["Distance"].default_value=.00135
    mat.node_tree.links.new(combine.outputs["Color"],bump.inputs["Height"])
    mat.node_tree.links.new(bump.outputs["Normal"],bsdf.inputs["Normal"])
   return mat
@@ -138,14 +138,14 @@ try:
  silver_dark=material("Santa silver beard root",(.32,.34,.36))
  silver_mid=material("Santa silver beard middle",(.53,.55,.54))
  silver_tip=material("Santa silver hair highlights",(.80,.80,.76))
- red=material("Santa muted crimson wool textile",(.24,.018,.027))
+ red=material("Santa muted crimson wool textile",(.105,.002,.006))
  black=material("Santa dark eyes",(.012,.013,.018))
  clear=material("Santa soft catchlight",(.90,.92,.94))
  armour=material("Santa mech deep graphite metal",(.06,.095,.123))
  warm_metal=material("Santa mechanical copper metal",(.35,.20,.12))
- root_z=[1.565,1.540,1.510,1.478,1.445,1.410,1.382]
- widths=[.079,.096,.105,.112,.104,.072,.018]
- depths=[.031,.048,.063,.077,.082,.074,.030]
+ root_z=[1.561,1.538,1.505,1.472,1.438,1.403,1.367]
+ widths=[.067,.090,.105,.112,.103,.073,.012]
+ depths=[.025,.041,.050,.059,.064,.057,.021]
  coords=[];faces=[]
  segments=40
  for j,(z,w,d) in enumerate(zip(root_z,widths,depths)):
@@ -153,8 +153,8 @@ try:
    u=2*k/segments-1
    x=w*u
    bulge=max(0,1-u*u)**.55
-   y=-.097-d*bulge+.003*math.sin(7*u+j*1.4)
-   coords.append((x,y,z))
+   y=-.047-d*bulge+.003*math.sin(7*u+j*1.4)
+   coords.append((x,y,z-.022*(1-abs(u)) if j==0 else z))
  for j in range(len(root_z)-1):
   for k in range(segments):
    i=j*(segments+1)+k
@@ -165,7 +165,7 @@ try:
  bpy.context.collection.objects.link(shape)
  shape.data.materials.append(silver_dark)
  for poly in mesh.polygons:poly.use_smooth=True
- sol=shape.modifiers.new("Undercoat shell thickness","SOLIDIFY");sol.thickness=.003
+ sol=shape.modifiers.new("Undercoat shell thickness","SOLIDIFY");sol.thickness=.042
  sub=shape.modifiers.new("Undercoat smooth curvature","SUBSURF");sub.levels=1;sub.render_levels=1
  # Curves use spline-based hair, not mesh cones. Each fibre follows the undercoat
  # surface and turns naturally toward the chin. No perfect repeated cylinders.
@@ -180,11 +180,11 @@ try:
     j=random.randrange(0,len(root_z)-1)
     t=random.random()
     u=random.uniform(-.98,.98)
-    z=root_z[j]*(1-t)+root_z[j+1]*t
+    z=root_z[j]*(1-t)+root_z[j+1]*t -(.022*(1-abs(u))*(1-t) if j==0 else 0)
     w=widths[j]*(1-t)+widths[j+1]*t
     d=depths[j]*(1-t)+depths[j+1]*t
     x=w*u
-    y=-.100-d*max(0,1-u*u)**.55
+    y=-.049-d*max(0,1-u*u)**.55
     slen=random.uniform(.018,.067)*(1-.52*abs(u))
     dx=-x*.11+random.uniform(-.008,.008)
     direction=-1
@@ -219,10 +219,11 @@ try:
   return count
  countA=hair_group("Beard root fibres",4700,silver_mid,"beard")
  countB=hair_group("White/silver flyaway beard fibres",1800,silver_tip,"beard")
- countM=hair_group("Separate curled moustache",1100,silver_tip,"moustache")
+ countM=hair_group("Separate curled moustache",640,silver_tip,"moustache")
  countE=hair_group("Individual eyebrow hairs",480,silver_mid,"brows")
  report["hair_strands"]=countA+countB+countM+countE
- report["groom_type"]="tapered mesh foundation and 8,080 editable curve strands"
+ report["beard_volume_thickness_m"]=.042
+ report["groom_type"]="jaw-contact 3D beard volume with 7,620 editable hair strands"
  # A cloth hat with a slouched asymmetric crown and thin fur trim.
  def hat_mesh():
   r=[];ff=[];steps=32
