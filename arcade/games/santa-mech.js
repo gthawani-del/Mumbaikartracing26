@@ -1,16 +1,53 @@
 import * as THREE from 'three';
+import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {createRobotCombat} from '../robot-combat/simulation.js';
 import {santaMechConfig} from '../robot-combat/config.js';
 import {createMechVisual} from '../robot-combat/characters.js';
 import {buildWorkshop} from '../robot-combat/workshop.js';
 
+// A real Blender 5.3.1 GLB is used if present; the procedural prototype is an error fallback.
+function loadBlenderSanta(view,alive){
+ if(typeof window==='undefined'||typeof document==='undefined')return;
+ new GLTFLoader().load('/assets/santa-mech/santa-mech.glb?v=20261224',({scene:model})=>{
+  model.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true}});
+  if(!alive())return;
+  const old=[...view.group.children];
+  view.group.clear();
+  view.group.add(model);
+  const armL=model.getObjectByName('arm_L'),armR=model.getObjectByName('arm_R');
+  const legL=model.getObjectByName('leg_L'),legR=model.getObjectByName('leg_R');
+  view.animate=(time,speed,firing)=>{
+   const gait=Math.sin(time*9)*Math.min(.55,speed/14);
+   if(legL)legL.rotation.x=gait;
+   if(legR)legR.rotation.x=-gait;
+   if(armL)armL.rotation.x=-gait*.36;
+   if(armR)armR.rotation.x=-.17+(firing?Math.sin(time*40)*.06:0);
+  };
+  const disposed=new Set();
+  for(const child of old)child.traverse(o=>{
+   for(const m of [o.geometry,...(Array.isArray(o.material)?o.material:[o.material])]){
+    if(m&&!disposed.has(m)){disposed.add(m);m.dispose?.()}
+   }
+  });
+ },undefined,error=>console.warn('Santa GLB not available; using fallback model',error));
+}
+function makeContactShadow(){
+ const n=64,data=new Uint8Array(n*n*4);
+ for(let y=0;y<n;y++)for(let x=0;x<n;x++){
+  const r=((x+.5-n/2)/(n/2))**2+((y+.5-n/2)/(n/2))**2,i=(y*n+x)*4;
+  data[i]=5;data[i+1]=10;data[i+2]=16;data[i+3]=Math.round(145*Math.max(0,1-r)**2);
+ }
+ const t=new THREE.DataTexture(data,n,n,THREE.RGBAFormat);t.needsUpdate=true;return t;
+}
 // Compatible with the existing Arcade runtime {step,dispose} contract.
 // Simulation, art and arena configurations can be reused independently.
 export function createGame({scene,camera,emit,rng}){
  const cfg=santaMechConfig, sim=createRobotCombat(cfg,rng);
  buildWorkshop(scene,cfg);
+ let alive=true;
  const santa=createMechVisual({santa:true});
  santa.group.name='player';scene.add(santa.group);
+ loadBlenderSanta(santa,()=>alive);
  const rivals=cfg.spawns.map((s,i)=>{
   const v=createMechVisual({accent:s.kind==='sentry'?0xe29d39:0xb14c55});
   v.group.name='rival';v.group.userData.id=i;scene.add(v.group);return v;
@@ -18,6 +55,13 @@ export function createGame({scene,camera,emit,rng}){
  const bulletGeometry=new THREE.SphereGeometry(.145,8,6);
  const playerShotMaterial=new THREE.MeshBasicMaterial({color:0xffc46c});
  const enemyShotMaterial=new THREE.MeshBasicMaterial({color:0xff5150});
+ const shadowTexture=makeContactShadow();
+ const shadowGeometry=new THREE.PlaneGeometry(3.4,2.4);
+ const shadowMaterial=new THREE.MeshBasicMaterial({map:shadowTexture,transparent:true,depthWrite:false,side:THREE.DoubleSide});
+ const shadows=[santa,...rivals].map(()=>{
+  const shadow=new THREE.Mesh(shadowGeometry,shadowMaterial);
+  shadow.rotation.x=-Math.PI/2;shadow.position.y=.035;scene.add(shadow);return shadow;
+ });
  const bullets=new Map();
  const pulseMaterial=new THREE.MeshBasicMaterial({color:0x97eafd,transparent:true,opacity:.55,depthWrite:false,side:THREE.DoubleSide});
  const pulse=new THREE.Mesh(new THREE.RingGeometry(.95,1.07,44),pulseMaterial);
@@ -45,6 +89,7 @@ export function createGame({scene,camera,emit,rng}){
   const s=sim.step(dt,input);time+=dt;
   let velocity=Math.hypot(Number(input.x)||0,Number(input.y)||0);
   santa.group.position.set(s.hero.x,0,s.hero.z);
+  shadows[0].position.set(s.hero.x,.035,s.hero.z);
   santa.group.rotation.y=-s.hero.heading;
   for(const e of s.events){
    emit(e.type);
@@ -57,8 +102,9 @@ export function createGame({scene,camera,emit,rng}){
   santa.animate(time,velocity*7.5,flash>0,s.hero.health<30);
   for(const e of s.enemies){
    const v=rivals[e.id];v.group.visible=e.active&&!e.dead;
-   if(!v.group.visible)continue;
+   if(!v.group.visible){shadows[e.id+1].visible=false;continue}
    v.group.position.set(e.x,0,e.z);v.group.rotation.y=-e.heading;
+   shadows[e.id+1].visible=true;shadows[e.id+1].position.set(e.x,.035,e.z);
    v.animate(time+e.id*.27,e.frozen>0?0:2.5,false,false);
    if(e.frozen>0)v.group.rotation.z=Math.sin(time*9)*.035;
    else v.group.rotation.z=0;
@@ -90,5 +136,5 @@ export function createGame({scene,camera,emit,rng}){
    message
   };
  }
- return {step,dispose(){bullets.clear();sparks.length=0}};
+ return {step,dispose(){alive=false;bullets.clear();sparks.length=0}};
 }
