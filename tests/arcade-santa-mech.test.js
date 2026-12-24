@@ -53,3 +53,26 @@ test('Santa renderer follows arcade contract without a browser or paid assets',(
  assert.ok(next.progress>=0&&next.progress<=1);
  game.dispose();
 });
+
+test('Santa effects: real events trigger bounded reusable visual pools',()=>{
+ const scene=new THREE.Scene(),camera=new THREE.PerspectiveCamera(55,1.5,.1,200);
+ const game=createGame({scene,camera,emit(){},rng:()=>.5});
+ const start=game.effectsMetrics();
+ assert.equal(start.tracers,0);
+ assert.equal(start.flash,false);
+ let state;
+ for(let k=0;k<12;k++)state=game.step(1/60,{...idle,action:true});
+ const effect=game.effectsMetrics();
+ assert.ok(effect.tracers>=0&&effect.tracers<=42);
+ assert.ok(effect.activeSparks>0,'muzzle sparks must be spawned by firing');
+ assert.ok(effect.activeSparks<=160,'sparks remain capped');
+ assert.equal(state.status,'playing');
+ game.step(1/60,{...idle,brake:true});
+ const snow=game.effectsMetrics();
+ assert.ok(snow.snowRings>0,'snow weapon creates a visible expanding ring');
+ assert.ok(snow.activeIce>0,'snow weapon emits ice crystals');
+ assert.ok(snow.activeIce<=190);
+ game.dispose();
+ assert.equal(scene.getObjectByName('combat-vfx-particles'),undefined);
+ assert.equal(scene.getObjectByName('combat-vfx-tracers'),undefined);
+});

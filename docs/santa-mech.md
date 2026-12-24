@@ -37,3 +37,10 @@ Performance target 25–30 FPS is unmeasured. No new dependencies, paid APIs or 
 - **Human face:** CharMorph is a potential artist-side tool for human face topology, skin settings and Rigify, *not yet integrated*. Review exact character data license: code GPL-3.0; some bundled MB-Lab assets AGPL-3.0. Test Blender 5.3.1 compatibility in isolation before importing any models into distributable assets.
 - **Avoid paid plugins:** Polydex on Linux is not listed as supported, the official Poly Haven asset-browser plugin is paid. BlenderKit/Blendkit free assets may have different licenses; prefer direct CC0 sources.
 - **Visual caveat:** Photographic HDRI and PBR textures improve material response, but they do **not** turn a geometric Santa prototype into a photoreal organic face. Character topology, hair, beard and facial rig remain separate quality gates.
+
+## Effects pipeline (VFX V1)
+- `arcade/robot-combat/effects.js`: reusable display-only effects. Damage, cooldowns and AI remain in deterministic simulation.
+- Fixed-cap particle pools for Gatling muzzle flash, projectile tracers, hits and destruction sparks, shockwaves, snow pulse crystals, frozen enemy markers, dash exhaust and background workshop steam.
+- Projectiles and frozen markers use instancing; particle points reuse dynamic typed arrays; touch quality disables muzzle point light.
+- The UI remains vanilla JS/CSS. No new React or shadcn dependency, no paid APIs.
+- GitHub test/build verifies module contracts. Actual screenshot QA and physical mobile FPS remain separate gates.

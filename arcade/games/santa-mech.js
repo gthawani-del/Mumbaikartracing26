@@ -4,6 +4,7 @@ import {createRobotCombat} from '../robot-combat/simulation.js';
 import {santaMechConfig} from '../robot-combat/config.js';
 import {createMechVisual} from '../robot-combat/characters.js';
 import {buildWorkshop} from '../robot-combat/workshop.js';
+import {createCombatEffects} from '../robot-combat/effects.js';
 
 // A real Blender 5.3.1 GLB is used if present; the procedural prototype is an error fallback.
 function loadBlenderSanta(view,alive){
@@ -52,9 +53,6 @@ export function createGame({scene,camera,emit,rng}){
   const v=createMechVisual({accent:s.kind==='sentry'?0xe29d39:0xb14c55});
   v.group.name='rival';v.group.userData.id=i;scene.add(v.group);return v;
  });
- const bulletGeometry=new THREE.SphereGeometry(.145,8,6);
- const playerShotMaterial=new THREE.MeshBasicMaterial({color:0xffc46c});
- const enemyShotMaterial=new THREE.MeshBasicMaterial({color:0xff5150});
  const shadowTexture=makeContactShadow();
  const shadowGeometry=new THREE.PlaneGeometry(3.4,2.4);
  const shadowMaterial=new THREE.MeshBasicMaterial({map:shadowTexture,transparent:true,depthWrite:false,side:THREE.DoubleSide});
@@ -62,30 +60,10 @@ export function createGame({scene,camera,emit,rng}){
   const shadow=new THREE.Mesh(shadowGeometry,shadowMaterial);
   shadow.rotation.x=-Math.PI/2;shadow.position.y=.035;scene.add(shadow);return shadow;
  });
- const bullets=new Map();
- const pulseMaterial=new THREE.MeshBasicMaterial({color:0x97eafd,transparent:true,opacity:.55,depthWrite:false,side:THREE.DoubleSide});
- const pulse=new THREE.Mesh(new THREE.RingGeometry(.95,1.07,44),pulseMaterial);
- pulse.rotation.x=-Math.PI/2;pulse.visible=false;scene.add(pulse);
- const sparks=[];
- const sparkGeometry=new THREE.OctahedronGeometry(.12,0);
- const sparkMaterial=new THREE.MeshBasicMaterial({color:0xffc077});
- let time=0,flash=0,pulseTime=0,shake=0;
- function updateBullets(shots){
-  const active=new Set();
-  for(const s of shots){
-   active.add(s.id);
-   let b=bullets.get(s.id);
-   if(!b){b=new THREE.Mesh(bulletGeometry,s.team==='player'?playerShotMaterial:enemyShotMaterial);bullets.set(s.id,b);scene.add(b)}
-   b.position.set(s.x, s.team==='player'?1.5:1.2,s.z);
-  }
-  for(const [key,b] of bullets)if(!active.has(key)){scene.remove(b);bullets.delete(key)}
- }
- function hitSparks(x,z){
-  if(sparks.length>14)return;
-  const spark=new THREE.Mesh(sparkGeometry,sparkMaterial);spark.position.set(x,1.35,z);
-  spark.scale.setScalar(.8);scene.add(spark);sparks.push({mesh:spark,life:.24,dx:(rng()-.5)*4,dz:(rng()-.5)*4});
- }
- function step(dt,input={}){
+ const effects=createCombatEffects(scene,{lowPower:typeof window!=='undefined'&&
+  (matchMedia('(pointer:coarse)').matches||window.innerWidth<680)});
+ let time=0,flash=0,shake=0;
+  function step(dt,input={}){
   const s=sim.step(dt,input);time+=dt;
   let velocity=Math.hypot(Number(input.x)||0,Number(input.y)||0);
   santa.group.position.set(s.hero.x,0,s.hero.z);
@@ -93,13 +71,12 @@ export function createGame({scene,camera,emit,rng}){
   santa.group.rotation.y=-s.hero.heading;
   for(const e of s.events){
    emit(e.type);
-   if(e.type==='shot')flash=.075;
-   if(e.type==='snow')pulseTime=.55;
-   if(e.type==='damage')shake=.24;
-   if(e.type==='hit'||e.type==='destroy')hitSparks(e.x,e.z);
+   effects.onEvent(e,s);
+   if(e.type==='shot')flash=.095;
+   if(e.type==='damage')shake=.20;
   }
-  flash=Math.max(0,flash-dt);pulseTime=Math.max(0,pulseTime-dt);shake=Math.max(0,shake-dt);
-  santa.animate(time,velocity*7.5,flash>0,s.hero.health<30);
+  flash=Math.max(0,flash-dt);shake=Math.max(0,shake-dt);
+   santa.animate(time,velocity*7.5,flash>0,s.hero.health<30);
   for(const e of s.enemies){
    const v=rivals[e.id];v.group.visible=e.active&&!e.dead;
    if(!v.group.visible){shadows[e.id+1].visible=false;continue}
@@ -109,19 +86,7 @@ export function createGame({scene,camera,emit,rng}){
    if(e.frozen>0)v.group.rotation.z=Math.sin(time*9)*.035;
    else v.group.rotation.z=0;
   }
-  updateBullets(s.shots);
-  pulse.visible=pulseTime>0;
-  if(pulse.visible){
-   const t=1-pulseTime/.55;
-   pulse.position.set(s.hero.x,.07,s.hero.z);
-   pulse.scale.setScalar(1+t*5);
-   pulseMaterial.opacity=(1-t)*.55;
-  }
-  for(let i=sparks.length-1;i>=0;i--){
-   const p=sparks[i];p.life-=dt;p.mesh.position.x+=p.dx*dt;p.mesh.position.y+=1.7*dt;p.mesh.position.z+=p.dz*dt;
-   p.mesh.scale.setScalar(Math.max(0,p.life/.24));
-   if(p.life<=0){scene.remove(p.mesh);sparks.splice(i,1)}
-  }
+  effects.update(dt,s);
   const cameraTarget=new THREE.Vector3(s.hero.x+3.2,5.5,s.hero.z+9.7);
   camera.position.lerp(cameraTarget,dt===0?1:1-Math.exp(-5*dt));
   if(shake>0)camera.position.x+=(rng()-.5)*shake*.5;
@@ -136,5 +101,8 @@ export function createGame({scene,camera,emit,rng}){
    message
   };
  }
- return {step,dispose(){alive=false;bullets.clear();sparks.length=0}};
+ return {step,effectsMetrics:effects.metrics,dispose(){
+  alive=false;effects.dispose();
+  shadowTexture.dispose();shadowGeometry.dispose();shadowMaterial.dispose();
+ }};
 }
