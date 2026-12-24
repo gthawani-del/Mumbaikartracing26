@@ -51,7 +51,7 @@ try:
  # The char.blend contains the mesh but not an automatically activated texture
  # shader. Bind CC0 Vitruvian 4K face UDIM tile 1001 explicitly.
  tex_root=src.parent/"textures"/"4K"
- required=["Light_Skin_Color.1001.exr","Skin_Roughness.1001.exr","Skin_Age_Height.1001.exr","Skin_Height.1001.exr"]
+ required=["skin_light_col.1001.exr","skin_cavity_rough_coat.1001.exr","age_skin_disp.1001.exr","skin_disp.1001.exr"]
  missing_sources=[name for name in required if not (tex_root/name).is_file()]
  if missing_sources:raise RuntimeError("Real CC0 4K face textures missing: "+str(missing_sources))
  def load_img(name,non_color=False):
@@ -69,15 +69,15 @@ try:
   mat.node_tree.links.new(bsdf.outputs["BSDF"],output.inputs["Surface"])
   if face_tex:
    color=nodes.new("ShaderNodeTexImage")
-   color.image=load_img("Light_Skin_Color.1001.exr")
+   color.image=load_img("skin_light_col.1001.exr")
    mat.node_tree.links.new(color.outputs["Color"],bsdf.inputs["Base Color"])
    rough=nodes.new("ShaderNodeTexImage")
-   rough.image=load_img("Skin_Roughness.1001.exr",True)
+   rough.image=load_img("skin_cavity_rough_coat.1001.exr",True)
    mat.node_tree.links.new(rough.outputs["Color"],bsdf.inputs["Roughness"])
    age=nodes.new("ShaderNodeTexImage")
-   age.image=load_img("Skin_Age_Height.1001.exr",True)
+   age.image=load_img("age_skin_disp.1001.exr",True)
    pores=nodes.new("ShaderNodeTexImage")
-   pores.image=load_img("Skin_Height.1001.exr",True)
+   pores.image=load_img("skin_disp.1001.exr",True)
    combine=nodes.new("ShaderNodeMixRGB");combine.blend_type="MIX"
    combine.inputs[0].default_value=.58
    mat.node_tree.links.new(pores.outputs["Color"],combine.inputs[1])

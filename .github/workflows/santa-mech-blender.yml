@@ -3,7 +3,7 @@ on:
   push:
     branches: [feature/santa-mech-arena-2026-12-24]
     paths:
-      - 'scripts/santa-mech/**'
+      - 'scripts/santa-mech/build_character.py'
       - '.github/workflows/santa-mech-blender.yml'
 permissions:
   contents: write
