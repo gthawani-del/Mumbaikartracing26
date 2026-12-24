@@ -1,0 +1,107 @@
+name: CharMorph Vitruvian 5.3.1 face proof
+on:
+  push:
+    branches: [feature/santa-mech-arena-2026-12-24]
+    paths:
+      - 'scripts/santa-mech/charmorph_face_gate.py'
+      - '.github/workflows/santa-charmorph.yml'
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  face:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compile character script before expensive dependencies
+        run: python3 -m py_compile scripts/santa-mech/charmorph_face_gate.py
+      - name: Verify Blender 5.3.1 CPU binary
+        shell: bash
+        run: |
+          set -euo pipefail
+          curl -fLsS --retry 4 --retry-all-errors --retry-delay 5 https://download.blender.org/release/Blender5.3/blender-5.3.1-linux-x64.tar.xz -o /tmp/blender.tar.xz
+          curl -fLsS --retry 3 https://download.blender.org/release/Blender5.3/blender-5.3.1.sha256 -o /tmp/blender.sha256
+          HASH="$(awk '/blender-5.3.1-linux-x64.tar.xz/{print $1;exit}' /tmp/blender.sha256)"
+          test -n "$HASH"
+          echo "$HASH  /tmp/blender.tar.xz" | sha256sum -c -
+          mkdir -p /tmp/blender
+          tar -xf /tmp/blender.tar.xz -C /tmp/blender --strip-components=1
+          /tmp/blender/blender -b --factory-startup --python-expr "import bpy; assert bpy.app.version[:3] == (5,3,1)"
+      - name: Load free CharMorph v0.4.2 authoring addon outside repo
+        shell: bash
+        run: |
+          set -euo pipefail
+          curl -fLsS --retry 3 https://github.com/seenbuklee/CharMorph/releases/download/v0.4.2/CharMorph.zip -o /tmp/charmorph.zip
+          mkdir -p /tmp/charmorph-extract /tmp/blender-scripts/scripts/addons/CharMorph
+          unzip -q /tmp/charmorph.zip -d /tmp/charmorph-extract
+          ADDON=""
+          while IFS= read -r source; do
+            folder="$(dirname "$source")"
+            if test -f "$folder/about.py" && test -f "$folder/common.py" && test -d "$folder/lib"; then
+              ADDON="$source"
+              break
+            fi
+          done < <(find /tmp/charmorph-extract -type f -name __init__.py | sort)
+          test -n "$ADDON"
+          cp -a "$(dirname "$ADDON")/." /tmp/blender-scripts/scripts/addons/CharMorph/
+          test -s /tmp/blender-scripts/scripts/addons/CharMorph/about.py
+          test -s /tmp/blender-scripts/scripts/addons/CharMorph/common.py
+          test -d /tmp/blender-scripts/scripts/addons/CharMorph/lib
+      - uses: actions/cache@v4
+        with:
+          path: /tmp/vitruvian.zip
+          key: santa-vitruvian-v1.6.1-real-cc0
+      - name: Fetch genuine CC0 Vitruvian base and materials
+        shell: bash
+        run: |
+          set -euo pipefail
+          if ! test -s /tmp/vitruvian.zip; then
+            curl -fLsS --retry 3 --retry-delay 5 https://github.com/seenbuklee/CharMorph-Vitruvian/releases/download/v1.6.1/character.zip -o /tmp/vitruvian.zip
+          fi
+          test "$(stat -c %s /tmp/vitruvian.zip)" -gt 1000000000
+          unzip -tq /tmp/vitruvian.zip >/dev/null
+          mkdir -p /tmp/vitruvian
+          unzip -q /tmp/vitruvian.zip -d /tmp/vitruvian
+          CHAR="$(find /tmp/vitruvian -type f -name char.blend | head -n1)"
+          test -n "$CHAR"
+          ROOT="$(dirname "$CHAR")"
+          grep -q 'license: CC0' "$ROOT/config.yaml"
+          mkdir -p /tmp/blender-scripts/scripts/addons/CharMorph/data/characters
+          ln -s "$ROOT" /tmp/blender-scripts/scripts/addons/CharMorph/data/characters/Vitruvian
+          echo "CHARMORPH_BASE=$CHAR" >> "$GITHUB_ENV"
+      - name: Run CharMorph add-on and render front profile three-quarter
+        shell: bash
+        env:
+          BLENDER_USER_SCRIPTS: /tmp/blender-scripts/scripts
+          PYTHONPATH: /tmp/blender-scripts/scripts/addons
+        run: |
+          set -euo pipefail
+          mkdir -p output/santa-face
+          /tmp/blender/blender -b -t 4 --factory-startup --python scripts/santa-mech/charmorph_face_gate.py -- "$CHARMORPH_BASE" "$GITHUB_WORKSPACE/output/santa-face"
+          test -s output/santa-face/santa-front.png
+          test -s output/santa-face/santa-profile.png
+          test -s output/santa-face/santa-three-quarter.png
+          test -s output/santa-face/audit.json
+      - name: Save render evidence on feature branch only
+        shell: bash
+        run: |
+          mkdir -p docs/santa-mech-face
+          cp output/santa-face/santa-*.png docs/santa-mech-face/
+          cp output/santa-face/audit.json docs/santa-mech-face/audit.json
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add docs/santa-mech-face
+          if ! git diff --cached --quiet; then
+            git commit -m 'evidence(santa): actual CharMorph Vitruvian face views'
+            git fetch origin feature/santa-mech-arena-2026-12-24
+            git rebase origin/feature/santa-mech-arena-2026-12-24
+            git push origin HEAD:feature/santa-mech-arena-2026-12-24
+          fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: santa-charmorph-facial-evidence
+          path: output/santa-face
+          if-no-files-found: ignore
+          retention-days: 7

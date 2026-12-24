@@ -2,8 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { catalog, gameById, gameHref } from '../arcade/catalog.js';
 import { createInput, createStepper } from '../arcade/controls.js';
-test('catalogue has 20 unique games and five families, each with a playable route',()=>{
-  assert.equal(catalog.length,20); assert.equal(new Set(catalog.map(g=>g.id)).size,20);
+test('catalogue has 21 unique games and five families, each with a playable route',()=>{
+  assert.equal(catalog.length,21); assert.equal(new Set(catalog.map(g=>g.id)).size,21);
   assert.equal(new Set(catalog.map(g=>g.family)).size,5);
   for(const g of catalog) assert.equal(gameById(g.id),g);
   assert.equal(gameById('missing'),undefined);
@@ -11,6 +11,8 @@ test('catalogue has 20 unique games and five families, each with a playable rout
   assert.equal(gameHref(gameById('kart-racing')),'/sea-link-cinematic/');
   assert.equal(gameHref(gameById('downhill-cycling')),'/urban-downhill/');
   assert.equal(gameHref(gameById('neon-bike')),'/arcade/play.html?game=neon-bike');
+  assert.equal(gameHref(gameById('santa-mech')),'/arcade/play.html?game=santa-mech');
+  assert.equal(catalog[0].id,'santa-mech','featured game leads the catalogue');
 });
 test('keyboard and pointer input combine, release and reset without sticking',()=>{
   const i=createInput(); i.key('ArrowLeft',true); i.key('KeyW',true);

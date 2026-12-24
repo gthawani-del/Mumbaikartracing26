@@ -1,0 +1,57 @@
+name: Arcade gameplay QA
+on:
+  push:
+    branches:
+      - feature/santa-mech-arena-2026-12-24
+  pull_request:
+    paths:
+      - 'arcade/**'
+      - 'tests/**'
+      - 'package*.json'
+      - '.github/workflows/arcade-qa.yml'
+permissions:
+  contents: read
+jobs:
+  test-build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci
+      - run: npm test
+      - run: npm run build
+
+  santa-effects-browser:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/feature/santa-mech-arena-2026-12-24'
+    needs: test-build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci
+      - run: npm install --no-save playwright@1.56.1
+      - run: npx playwright install --with-deps chromium
+      - name: Execute actual desktop and mobile-viewport combat effects smoke
+        shell: bash
+        run: |
+          npm run dev -- --host 127.0.0.1 > /tmp/santa-vite.log 2>&1 &
+          for i in {1..40}; do
+            if curl -fsS http://127.0.0.1:5173/arcade/ >/dev/null; then break; fi
+            sleep 1
+          done
+          node scripts/santa-mech/effects-smoke.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: santa-effects-browser-qa
+          path: qa-output/
+          if-no-files-found: ignore
+          retention-days: 7
