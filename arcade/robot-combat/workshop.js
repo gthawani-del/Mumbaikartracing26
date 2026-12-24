@@ -43,7 +43,8 @@ export function buildWorkshop(scene,config){
   box(scene,gold,0,.11,side*(h-.1),h*2,.12,.12);
  }
  for(const o of config.obstacles){
-  const crates=new THREE.Group();crates.position.set(o.x,0,o.z);scene.add(crates);
+  const crates=new THREE.Group();crates.name='workbench';
+  crates.position.set(o.x,0,o.z);crates.scale.setScalar(config.workbenchScale??1);scene.add(crates);
   const crate=cameraBlock(box(crates,dark,0,.7,0,2.7,1.4,2.7));crate.name='camera-crate';
   box(crates,red,0,1.45,0,2.82,.19,2.82);
   box(crates,steel,0,.77,-1.40,2.77,1.22,.09);

@@ -89,8 +89,9 @@ export function createGame({scene,camera,emit,rng}){
    else v.group.rotation.z=0;
   }
   effects.update(dt,s);
-  camera.fov=55;camera.updateProjectionMatrix();
-  chase.update(s.hero,dt);
+  const nearEnemies=s.enemies.filter(e=>e.active&&!e.dead&&
+   Math.hypot(e.x-s.hero.x,e.z-s.hero.z)<=12).length;
+  chase.update(s.hero,dt,{nearEnemies});
   // Tiny rotational impact only: moving the camera would break wall clearance.
   if(shake>0)camera.rotation.z+=(rng()-.5)*shake*.008;
   const snow=s.pulseCooldown>0?'SNOW '+Math.ceil(s.pulseCooldown)+'s':'SNOW READY';
