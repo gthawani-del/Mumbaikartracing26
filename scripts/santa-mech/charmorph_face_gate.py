@@ -24,6 +24,25 @@ try:
  assert report["vertices"]>25000
  report["shape_keys"]=list(face.data.shape_keys.key_blocks.keys()) if face.data.shape_keys else []
  report["age_morph_applied"]=False
+ # Apply the actual Vitruvian morph data through CharMorph's non-UI morpher.
+ # Fallback remains the original CC0 mesh if this API is incompatible with 5.3.
+ try:
+  from CharMorph.common import manager
+  for sel in bpy.context.selected_objects:sel.select_set(False)
+  face.select_set(True)
+  bpy.context.view_layer.objects.active=face
+  manager.create_charmorphs(face)
+  m=manager.morpher
+  available={x.name for x in m.core.morphs_l2 if x.name}
+  report["available_morph_count"]=len(available)
+  if "Age_Old" in available:
+   m.core.prop_set("Age_Old",.78)
+   if "Gender_Male" in available:m.core.prop_set("Gender_Male",.85)
+   m.update()
+   report["age_morph_applied"]=True
+  else:report["age_morph_error"]="Age_Old morph unavailable"
+ except Exception as morph_error:
+  report["age_morph_error"]=repr(morph_error)
  missing=[]
  for im in bpy.data.images:
   if im.source=="FILE" and im.filepath and not im.packed_file and not os.path.isfile(bpy.path.abspath(im.filepath)):

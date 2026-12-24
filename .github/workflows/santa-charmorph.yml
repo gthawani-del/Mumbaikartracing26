@@ -56,7 +56,8 @@ jobs:
       - name: Run CharMorph add-on and render front profile three-quarter
         shell: bash
         env:
-          BLENDER_USER_SCRIPTS: /tmp/blender-scripts
+          BLENDER_USER_SCRIPTS: /tmp/blender-scripts/scripts
+          PYTHONPATH: /tmp/blender-scripts/scripts/addons
         run: |
           set -euo pipefail
           mkdir -p output/santa-face
