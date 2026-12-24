@@ -10,6 +10,7 @@ export function createRobotCombat(config,rng=Math.random){
  const nearestSpawn=enemies.filter(e=>e.active).reduce((best,e)=>
   !best||Math.hypot(e.x-hero.x,e.z-hero.z)<Math.hypot(best.x-hero.x,best.z-hero.z)?e:best,null);
  if(nearestSpawn)hero.heading=Math.atan2(nearestSpawn.x-hero.x,-(nearestSpawn.z-hero.z));
+ let targetId=null,moveHeading=hero.heading;
  const shots=[];let shotId=0,elapsed=0,score=0,status='playing',fireCooldown=0,pulseCooldown=0,dashCooldown=0,dashTime=0,kills=0;
  const events=[];
  function event(type,x,z){events.push({type,x,z})}
@@ -47,7 +48,7 @@ export function createRobotCombat(config,rng=Math.random){
   event(team==='player'?'shot':'enemy-shot',from.x,from.z);
  }
  function snapshot(){
-  return {hero:{...hero},enemies:enemies.map(e=>({...e})),shots:shots.map(s=>({...s})),events:[...events],score,status,elapsed,kills,total:enemies.length,progress:kills/enemies.length,fireCooldown,pulseCooldown,dashCooldown};
+  return {hero:{...hero},enemies:enemies.map(e=>({...e})),shots:shots.map(s=>({...s})),events:[...events],score,status,elapsed,kills,total:enemies.length,progress:kills/enemies.length,fireCooldown,pulseCooldown,dashCooldown,targetId,moveHeading};
  }
  return {
   step(dt,input={x:0,y:0,action:false,boost:false,brake:false}){
@@ -62,9 +63,13 @@ export function createRobotCombat(config,rng=Math.random){
    if(input.boost&&dashCooldown<=0&&magnitude>.15){dashCooldown=3;dashTime=.3;event('dash',hero.x,hero.z)}
    const speed=(config.player.speed??7.4)*(dashTime>0?2.25:1);
    move(hero,x*speed*dt,z*speed*dt,radius);
-   const target=nearest(hero,25,true);
+   // Legs follow travel; upper body tracks only nearest unobstructed enemy
+   // within 15m. A blocked/distant robot cannot steal the gun heading.
+   if(magnitude>.15)moveHeading=Math.atan2(x,-z);
+   const target=nearest(hero,15,true);
+   targetId=target?.id??null;
    if(target)hero.heading=Math.atan2(target.x-hero.x,-(target.z-hero.z));
-   else if(magnitude>.15)hero.heading=Math.atan2(x,-z);
+   else hero.heading=moveHeading;
    if(input.action&&fireCooldown<=0){fireCooldown=.16;
     shoot(hero,target??{x:hero.x+Math.sin(hero.heading)*20,z:hero.z-Math.cos(hero.heading)*20},'player');
    }

@@ -6,6 +6,7 @@ import {createMechVisual} from '../robot-combat/characters.js';
 import {buildWorkshop} from '../robot-combat/workshop.js';
 import {createCombatEffects} from '../robot-combat/effects.js';
 import {createChaseCamera} from '../robot-combat/camera.js';
+import {createTargetIndicators} from '../robot-combat/target-indicators.js';
 
 // A real Blender 5.3.1 GLB is used if present; the procedural prototype is an error fallback.
 function loadBlenderSanta(view,alive){
@@ -13,6 +14,21 @@ function loadBlenderSanta(view,alive){
  new GLTFLoader().load('/assets/santa-mech/santa-mech.glb?v=20261224',({scene:model})=>{
   model.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true}});
   if(!alive())return;
+  // Rig-compatible split orientation. Exported leg pivots remain untouched.
+  const importedRoot=model.getObjectByName('SantaMechRoot');
+  if(importedRoot){
+   const upper=new THREE.Group();upper.name='santa-imported-aiming-torso';
+   importedRoot.add(upper);
+   // Preserve model-local transformations using attach(). Do not remodel assets.
+   for(const child of [...importedRoot.children]){
+    if(child===upper||/^leg_[LR]$/.test(child.name)||child.name==='pelvis')continue;
+    upper.attach(child);
+   }
+   view.setFacing=(travel,aim)=>{
+    view.group.rotation.y=travel;
+    upper.rotation.y=Math.atan2(Math.sin(aim-travel),Math.cos(aim-travel));
+   };
+  }
   const old=[...view.group.children];
   view.group.clear();
   view.group.add(model);
@@ -47,6 +63,7 @@ export function createGame({scene,camera,emit,rng}){
  const cfg=santaMechConfig, sim=createRobotCombat(cfg,rng);
  buildWorkshop(scene,cfg);
  const chase=createChaseCamera({scene,camera,halfSize:cfg.halfSize});
+ const indicators=createTargetIndicators({scene,camera});
  let alive=true;
  const santa=createMechVisual({santa:true});
  santa.group.name='player';scene.add(santa.group);
@@ -66,11 +83,21 @@ export function createGame({scene,camera,emit,rng}){
   (matchMedia('(pointer:coarse)').matches||window.innerWidth<680)});
  let time=0,flash=0,shake=0;
   function step(dt,input={}){
-  const s=sim.step(dt,input);time+=dt;
+  // Input remains screen-relative even when the collision-safe chase camera
+  // orbits around the hero. The deterministic simulation accepts world axes.
+  camera.updateMatrixWorld(true);
+  const forward=new THREE.Vector3();
+  camera.getWorldDirection(forward);forward.y=0;
+  if(forward.lengthSq()<.00001)forward.set(0,0,-1);
+  forward.normalize();
+  const ix=Number(input.x)||0,iy=Number(input.y)||0;
+  const wx=(-forward.z)*ix+forward.x*iy;
+  const wz=forward.x*ix+forward.z*iy;
+  const s=sim.step(dt,{...input,x:wx,y:-wz});time+=dt;
   let velocity=Math.hypot(Number(input.x)||0,Number(input.y)||0);
   santa.group.position.set(s.hero.x,0,s.hero.z);
   shadows[0].position.set(s.hero.x,.035,s.hero.z);
-  santa.group.rotation.y=-s.hero.heading;
+  santa.setFacing(s.moveHeading,s.hero.heading);
   for(const e of s.events){
    emit(e.type);
    effects.onEvent(e,s);
@@ -92,6 +119,7 @@ export function createGame({scene,camera,emit,rng}){
   const nearEnemies=s.enemies.filter(e=>e.active&&!e.dead&&
    Math.hypot(e.x-s.hero.x,e.z-s.hero.z)<=12).length;
   chase.update(s.hero,dt,{nearEnemies});
+  indicators.update(s);
   // Tiny rotational impact only: moving the camera would break wall clearance.
   if(shake>0)camera.rotation.z+=(rng()-.5)*shake*.008;
   const snow=s.pulseCooldown>0?'SNOW '+Math.ceil(s.pulseCooldown)+'s':'SNOW READY';
@@ -104,9 +132,10 @@ export function createGame({scene,camera,emit,rng}){
   };
  }
  return {step,effectsMetrics:effects.metrics,
+  controlMetrics:()=>({targetId:sim.getState().targetId,moveHeading:sim.getState().moveHeading,...indicators.metrics()}),
   cameraMetrics:()=>({...chase.metrics(),hero:sim.getState().hero}),
   dispose(){
-  alive=false;chase.dispose();effects.dispose();
+  alive=false;chase.dispose();effects.dispose();indicators.dispose();
   shadowTexture.dispose();shadowGeometry.dispose();shadowMaterial.dispose();
  }};
 }
