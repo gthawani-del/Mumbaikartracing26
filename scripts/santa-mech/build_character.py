@@ -235,7 +235,7 @@ root.select_set(True)
 for o in root.children_recursive:o.select_set(True)
 bpy.context.view_layer.objects.active=root
 bpy.ops.export_scene.gltf(filepath=os.path.join(output,'santa-mech.glb'),
-                          export_format='GLB',export_selected=True,
+                          export_format='GLB',use_selection=True,
                           export_animations=False,export_apply=True)
 # Preview render: Cycles CPU, fixed lighting, 18 samples, denoised.
 bpy.ops.object.select_all(action='DESELECT')
