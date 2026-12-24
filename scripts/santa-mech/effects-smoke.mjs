@@ -26,23 +26,34 @@ try{
   await page.waitForFunction(()=>document.body.dataset.phase==='ready',{timeout:40000});
   await page.locator('#start').click();
   await page.waitForFunction(()=>document.body.dataset.phase==='playing',{timeout:20000});
-  // Ensure frame loop, VFX, GLSL compilation and game controls actually run.
+  // Verify held input is actually reaching the game, not merely sent by Playwright.
   await page.keyboard.down('Space');
   await page.keyboard.down('KeyW');
-  await page.waitForTimeout(900);
-  let during=await page.evaluate(()=>window.arcadeDiagnostics);
+  await page.waitForFunction(()=>window.arcadeDiagnostics?.input?.action===true,{timeout:12000});
+  let during;
+  try{
+   await page.waitForFunction(()=>window.arcadeDiagnostics?.effects?.activeSparks>0,{timeout:15000});
+   during=await page.evaluate(()=>window.arcadeDiagnostics);
+  }catch(e){
+   console.error('SANTA_FIRE_DIAGNOSTICS',JSON.stringify(await page.evaluate(()=>window.arcadeDiagnostics)));
+   throw e;
+  }
   assert.ok(during?.effects,'VFX telemetry unavailable');
-  assert.ok(during.effects.activeSparks>0,'Muzzle particles never emitted');
   assert.ok(during.drawCalls>0&&during.triangles>0,'No 3D draw');
   await page.screenshot({path:'qa-output/santa-effects-'+target.id+'.png'});
   await page.keyboard.up('Space');
   await page.keyboard.up('KeyW');
   await page.keyboard.down('KeyB');
-  await page.waitForTimeout(110);
+  let after;
+  try{
+   await page.waitForFunction(()=>window.arcadeDiagnostics?.effects?.activeIce>0,{timeout:12000});
+   after=await page.evaluate(()=>window.arcadeDiagnostics);
+  }catch(e){
+   console.error('SANTA_SNOW_DIAGNOSTICS',JSON.stringify(await page.evaluate(()=>window.arcadeDiagnostics)));
+   throw e;
+  }
+  await page.screenshot({path:'qa-output/santa-snow-'+target.id+'.png'});
   await page.keyboard.up('KeyB');
-  await page.waitForTimeout(140);
-  const after=await page.evaluate(()=>window.arcadeDiagnostics);
-  assert.ok(after.effects.activeIce>0,'Snow pulse particles never emitted');
   assert.ok(after.effects.snowRings>0,'Snow ring never emitted');
   assert.equal(errors.length,0,'Browser errors: '+errors.join('; '));
   checks.push({target:target.id,viewport:target.viewport,status:'PASS',
