@@ -1,0 +1,48 @@
+{
+  "blender": "5.3.1",
+  "base": "Vitruvian",
+  "license": "CC0",
+  "renders": [
+    {
+      "view": "front",
+      "bytes": 604677,
+      "file": "santa-front.png"
+    },
+    {
+      "view": "profile",
+      "bytes": 624128,
+      "file": "santa-profile.png"
+    },
+    {
+      "view": "three-quarter",
+      "bytes": 623257,
+      "file": "santa-three-quarter.png"
+    }
+  ],
+  "status": "CHARMORPH_FACE_RENDERED",
+  "addon_imported": true,
+  "addon_post_open": true,
+  "vertices": 39168,
+  "polygons": 39108,
+  "shape_keys": [],
+  "age_morph_applied": true,
+  "available_morph_count": 183,
+  "missing_textures": [],
+  "face_texture_polygons": 6620,
+  "uv_tile_polygon_counts": {
+    "1002": 3806,
+    "1001": 6620,
+    "1004": 8096,
+    "1003": 9988,
+    "1006": 8774,
+    "1005": 1664,
+    "1007": 160
+  },
+  "real_face_texture_files": [
+    "skin_light_col.1001.exr",
+    "skin_cavity_rough_coat.1001.exr",
+    "age_skin_disp.1001.exr",
+    "skin_disp.1001.exr"
+  ],
+  "blend_bytes": 19937251
+}
