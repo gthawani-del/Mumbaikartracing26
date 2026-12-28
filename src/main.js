@@ -1,3 +1,4 @@
+import { createCoast } from "./realism.js";
 import {
   ACESFilmicToneMapping,
   AdditiveBlending,
@@ -58,33 +59,31 @@ const sky = new CanvasTexture(skyCanvas);
 sky.colorSpace = SRGBColorSpace;
 scene.background = sky;
 scene.fog = new Fog("#53677a", 220, 760);
-const camera = new PerspectiveCamera(
-  55,
-  innerWidth / innerHeight,
-  0.1,
-  1400,
-);
+const camera = new PerspectiveCamera(55, innerWidth / innerHeight, 0.1, 1400);
+const cpu = !new URLSearchParams(location.search).has("webgl");
 let renderer;
-try {
-  renderer = new WebGLRenderer({
-    antialias: true,
-    powerPreference: "high-performance",
-  });
-} catch (e) {
-  $("loading").textContent =
-    "WebGL is unavailable. Please use a browser with hardware acceleration.";
-  throw e;
+if (!cpu) {
+  try {
+    renderer = new WebGLRenderer({
+      antialias: true,
+      powerPreference: "high-performance",
+    });
+  } catch (e) {
+    $("loading").textContent =
+      "WebGL is unavailable. Please use a browser with hardware acceleration.";
+    throw e;
+  }
+  renderer.setSize(innerWidth, innerHeight);
+  renderer.setPixelRatio(Math.min(devicePixelRatio, touch ? 1.5 : 2));
+  renderer.outputColorSpace = SRGBColorSpace;
+  renderer.toneMapping = ACESFilmicToneMapping;
+  renderer.toneMappingExposure = 1.05;
+  $("game").append(renderer.domElement);
+  scene.add(new HemisphereLight(0xc8dcff, 0x5a3b33, 1.55));
+  const sun = new DirectionalLight(0xffb47c, 2.2);
+  sun.position.set(-90, 55, 80);
+  scene.add(sun);
 }
-renderer.setSize(innerWidth, innerHeight);
-renderer.setPixelRatio(Math.min(devicePixelRatio, touch ? 1.5 : 2));
-renderer.outputColorSpace = SRGBColorSpace;
-renderer.toneMapping = ACESFilmicToneMapping;
-renderer.toneMappingExposure = 1.05;
-$("game").append(renderer.domElement);
-scene.add(new HemisphereLight(0xc8dcff, 0x5a3b33, 1.55));
-const sun = new DirectionalLight(0xffb47c, 2.2);
-sun.position.set(-90, 55, 80);
-scene.add(sun);
 const curve = new CatmullRomCurve3(
   route.map((p) => new Vector3(p[0], 0.1, p[2])),
   true,
@@ -92,6 +91,11 @@ const curve = new CatmullRomCurve3(
 );
 curve.arcLengthDivisions = 2400;
 const length = curve.getLength();
+if (cpu) {
+  renderer = createCoast(locate, length);
+  renderer.setSize(innerWidth, innerHeight);
+  $("game").append(renderer.domElement);
+}
 let race = newRace(length),
   mode = "loading",
   count = 3,
@@ -156,9 +160,7 @@ function clone(name, size) {
   if (["auto", "bus", "taxi"].includes(name)) root.rotation.y = Math.PI / 2;
   return normalize(root, size);
 }
-const kartColors = [
-  0xffd080, 0x55c8dd, 0xef816d, 0xa6d97c, 0xbe9bea, 0xf0f2eb,
-];
+const kartColors = [0xffd080, 0x55c8dd, 0xef816d, 0xa6d97c, 0xbe9bea, 0xf0f2eb];
 function makeDriver(kart, index) {
   const driver = new Group();
   const suit = new MeshStandardMaterial({
@@ -226,7 +228,14 @@ function setupPlayerEffects(kart) {
   smokeCanvas.width = 64;
   smokeCanvas.height = 64;
   const smokeContext = smokeCanvas.getContext("2d");
-  const smokeGradient = smokeContext.createRadialGradient(32, 32, 2, 32, 32, 32);
+  const smokeGradient = smokeContext.createRadialGradient(
+    32,
+    32,
+    2,
+    32,
+    32,
+    32,
+  );
   smokeGradient.addColorStop(0, "rgba(240,243,240,0.62)");
   smokeGradient.addColorStop(0.42, "rgba(220,226,222,0.34)");
   smokeGradient.addColorStop(0.78, "rgba(205,213,209,0.12)");
@@ -312,7 +321,7 @@ function startImpactBurst(kart, events) {
   impactShakeTime = impactShakeDuration;
   impactShakeStrength =
     (0.015 + severity * 0.17) * (events.spinoutStarted ? 1.2 : 1);
-  if (impactSpeed < 12) return;
+  if (!kart || impactSpeed < 12) return;
 
   kart.updateMatrixWorld(true);
   const wallScrape = events.impactType === "wall";
@@ -339,13 +348,15 @@ function startImpactBurst(kart, events) {
     const velocityPoint = kart.localToWorld(
       localOrigin.clone().add(localDirection),
     );
-    spark.position.copy(origin).add(
-      new Vector3(
-        (Math.random() - 0.5) * 0.08,
-        (Math.random() - 0.5) * 0.08,
-        (Math.random() - 0.5) * 0.08,
-      ),
-    );
+    spark.position
+      .copy(origin)
+      .add(
+        new Vector3(
+          (Math.random() - 0.5) * 0.08,
+          (Math.random() - 0.5) * 0.08,
+          (Math.random() - 0.5) * 0.08,
+        ),
+      );
     spark.userData.velocity
       .copy(velocityPoint.sub(origin))
       .normalize()
@@ -422,7 +433,10 @@ function updatePlayerEffects(dt, events) {
   }
 }
 function makeWheels(kart) {
-  const tireMaterial = new MeshStandardMaterial({ color: 0x171c20, roughness: 0.92 });
+  const tireMaterial = new MeshStandardMaterial({
+    color: 0x171c20,
+    roughness: 0.92,
+  });
   const hubMaterial = new MeshStandardMaterial({
     color: 0xa9b2b5,
     metalness: 0.72,
@@ -437,7 +451,10 @@ function makeWheels(kart) {
     const wheel = new Group();
     const tire = new Mesh(new TorusGeometry(0.3, 0.08, 7, 14), tireMaterial);
     tire.rotation.y = Math.PI / 2;
-    const hub = new Mesh(new CylinderGeometry(0.135, 0.135, 0.15, 10), hubMaterial);
+    const hub = new Mesh(
+      new CylinderGeometry(0.135, 0.135, 0.15, 10),
+      hubMaterial,
+    );
     hub.rotation.z = Math.PI / 2;
     wheel.add(tire, hub);
     wheel.position.set(x, y, z);
@@ -484,81 +501,91 @@ function addStreetLights() {
 }
 async function load() {
   try {
-    const assets = [
-      ["track", "marine-drive.glb"],
-      ["auto", "auto.glb"],
-      ["bus", "bus.glb"],
-      ["taxi", "taxi.glb"],
-      ["building", "building.glb"],
-      ["palm", "palm.glb"],
-    ];
-    for (let i = 0; i < assets.length; i++) {
-      const [name, file] = assets[i];
-      $("loading").textContent =
-        `Loading ${name} · ${i + 1} / ${assets.length}`;
-      models[name] = (await loader.loadAsync(`/assets/${file}`)).scene;
-    }
-    models.track.traverse((o) => {
-      if (o.isLight || o.isCamera) o.visible = false;
-      if (o.name.startsWith("Finish_tile")) o.position.y += 0.005;
-      if (o.isMesh) {
-        o.castShadow = false;
-        o.receiveShadow = false;
-        const materials = Array.isArray(o.material) ? o.material : [o.material];
-        for (const material of materials) {
-          if (!material?.name?.toLowerCase().includes("asphalt")) continue;
-          material.roughness = 0.4;
-          material.metalness = 0.12;
-          material.envMapIntensity = 0.7;
-          material.needsUpdate = true;
+    if (cpu) await renderer.load();
+    else {
+      const assets = [
+        ["track", "marine-drive.glb"],
+        ["auto", "auto.glb"],
+        ["bus", "bus.glb"],
+        ["taxi", "taxi.glb"],
+        ["building", "building.glb"],
+        ["palm", "palm.glb"],
+      ];
+      for (let i = 0; i < assets.length; i++) {
+        const [name, file] = assets[i];
+        $("loading").textContent =
+          `Loading ${name} · ${i + 1} / ${assets.length}`;
+        models[name] = (await loader.loadAsync(`/assets/${file}`)).scene;
+      }
+      models.track.traverse((o) => {
+        if (o.isLight || o.isCamera) o.visible = false;
+        if (o.name.startsWith("Finish_tile")) o.position.y += 0.005;
+        if (o.isMesh) {
+          o.castShadow = false;
+          o.receiveShadow = false;
+          const materials = Array.isArray(o.material)
+            ? o.material
+            : [o.material];
+          for (const material of materials) {
+            if (!material?.name?.toLowerCase().includes("asphalt")) continue;
+            material.roughness = 0.4;
+            material.metalness = 0.12;
+            material.envMapIntensity = 0.7;
+            material.needsUpdate = true;
+          }
+        }
+      });
+      scene.add(models.track);
+      for (let i = 0; i < 6; i++) {
+        const kart = clone("auto", 3.6);
+        const livery = [
+          0xfff4e2, 0xc6e7f2, 0xf2d0c6, 0xd8ecc7, 0xe1d7f0, 0xf1f1e8,
+        ][i];
+        kart.traverse((part) => {
+          if (!part.isMesh) return;
+          part.material = Array.isArray(part.material)
+            ? part.material.map((material) => material.clone())
+            : part.material.clone();
+          const materials = Array.isArray(part.material)
+            ? part.material
+            : [part.material];
+          for (const material of materials)
+            material.color?.multiply(new Color(livery));
+        });
+        scene.add(kart);
+        karts.push(kart);
+        makeWheels(kart);
+        makeDriver(kart, i);
+        if (i === 0) {
+          addPlayerAccent(kart);
+          setupPlayerEffects(kart);
         }
       }
-    });
-    scene.add(models.track);
-    for (let i = 0; i < 6; i++) {
-      const kart = clone("auto", 3.6);
-      const livery = [0xfff4e2, 0xc6e7f2, 0xf2d0c6, 0xd8ecc7, 0xe1d7f0, 0xf1f1e8][i];
-      kart.traverse((part) => {
-        if (!part.isMesh) return;
-        part.material = Array.isArray(part.material)
-          ? part.material.map((material) => material.clone())
-          : part.material.clone();
-        const materials = Array.isArray(part.material) ? part.material : [part.material];
-        for (const material of materials) material.color?.multiply(new Color(livery));
-      });
-      scene.add(kart);
-      karts.push(kart);
-      makeWheels(kart);
-      makeDriver(kart, i);
-      if (i === 0) {
-        addPlayerAccent(kart);
-        setupPlayerEffects(kart);
+      for (let i = 0; i < 24; i++) {
+        const side = i % 2 ? 1 : -1;
+        const at = locate((i / 24) * length, side * (27 + (i % 3) * 3)),
+          b = clone("building", 10 + (i % 4) * 1.5);
+        b.position.copy(at.p);
+        b.rotation.y = at.angle + Math.PI / 2;
+        scene.add(b);
       }
+      for (let i = 0; i < 36; i++) {
+        const at = locate((i / 36) * length, i % 2 ? 13.5 : -13.5),
+          p = clone("palm", 7.5 + (i % 3) * 0.8);
+        p.position.copy(at.p);
+        p.rotation.y = i * 1.4;
+        scene.add(p);
+      }
+      for (let i = 0; i < 8; i++) {
+        const lane = i % 2 ? 6.7 : -6.7;
+        const at = locate(((i + 0.45) / 8) * length, lane),
+          v = clone(i % 3 === 0 ? "bus" : "taxi", i % 3 === 0 ? 8 : 4.2);
+        v.position.copy(at.p);
+        v.rotation.y = at.angle;
+        scene.add(v);
+      }
+      addStreetLights();
     }
-    for (let i = 0; i < 24; i++) {
-      const side = i % 2 ? 1 : -1;
-      const at = locate((i / 24) * length, side * (27 + (i % 3) * 3)),
-        b = clone("building", 10 + (i % 4) * 1.5);
-      b.position.copy(at.p);
-      b.rotation.y = at.angle + Math.PI / 2;
-      scene.add(b);
-    }
-    for (let i = 0; i < 36; i++) {
-      const at = locate((i / 36) * length, i % 2 ? 13.5 : -13.5),
-        p = clone("palm", 7.5 + (i % 3) * 0.8);
-      p.position.copy(at.p);
-      p.rotation.y = i * 1.4;
-      scene.add(p);
-    }
-    for (let i = 0; i < 8; i++) {
-      const lane = i % 2 ? 6.7 : -6.7;
-      const at = locate(((i + 0.45) / 8) * length, lane),
-        v = clone(i % 3 === 0 ? "bus" : "taxi", i % 3 === 0 ? 8 : 4.2);
-      v.position.copy(at.p);
-      v.rotation.y = at.angle;
-      scene.add(v);
-    }
-    addStreetLights();
     ready = true;
     mode = "menu";
     $("start").disabled = false;
@@ -582,9 +609,7 @@ function placeKarts() {
     karts[i].position.copy(at.p);
     karts[i].rotation.y =
       at.angle +
-      (i === 0
-        ? race.player.drift * 0.22 + race.player.spinoutAngle
-        : 0);
+      (i === 0 ? race.player.drift * 0.22 + race.player.spinoutAngle : 0);
     karts[i].rotation.z = i === 0 ? -race.player.lateralSpeed * 0.009 : 0;
   });
 }
@@ -663,7 +688,9 @@ $("start").onclick = start;
 $("restart").onclick = start;
 $("resume").onclick = pause;
 $("pause").onclick = pause;
-$("home").onclick = () => { location.href = "/"; };
+$("home").onclick = () => {
+  location.href = "/";
+};
 const keymap = {
   ArrowLeft: "left",
   KeyA: "left",
@@ -763,8 +790,14 @@ const target = new Vector3(),
 let cameraTargetInitialized = false;
 let physicsAccumulator = 0;
 let last = performance.now();
+let nextFrame = 0;
 function frame(now) {
   requestAnimationFrame(frame);
+  // Keep simulation time independent of the CPU drawing budget.
+  if (cpu) {
+    if (now + 1 < nextFrame) return;
+    nextFrame = Math.max(nextFrame + 1000 / 30, now + 16);
+  }
   const elapsed = Math.max(0, (now - last) / 1000);
   const dt = Math.min(elapsed, 0.05);
   last = now;
@@ -800,11 +833,12 @@ function frame(now) {
       physicsEvents.spinoutStarted = impactEvents.spinoutStarted;
     }
     for (let i = 0; i < wheelSets.length; i++) {
-      const kartSpeed = i === 0 ? race.player.speed : race.rivals[i - 1]?.speed ?? 0;
+      const kartSpeed =
+        i === 0 ? race.player.speed : (race.rivals[i - 1]?.speed ?? 0);
       const wheels = wheelSets[i];
       for (const wheel of wheels) {
         wheel.rotation.x =
-          (wheel.rotation.x + kartSpeed * dt / 0.3) % (Math.PI * 2);
+          (wheel.rotation.x + (kartSpeed * dt) / 0.3) % (Math.PI * 2);
       }
     }
     if (race.finished) finish();
@@ -813,7 +847,15 @@ function frame(now) {
   }
   if (ready) {
     placeKarts();
-    updatePlayerEffects(dt, physicsEvents);
+    if (!cpu) updatePlayerEffects(dt, physicsEvents);
+    else {
+      $("speed-lines").classList.toggle(
+        "active",
+        Boolean(physicsEvents?.boosting),
+      );
+      if (physicsEvents?.impact) startImpactBurst(null, physicsEvents);
+      impactShakeTime = Math.max(0, impactShakeTime - dt);
+    }
     if (mode === "menu") {
       // Keep the landing view clear; the moving preview camera can pass
       // through the palms and buildings placed along the circuit.
@@ -866,17 +908,23 @@ function frame(now) {
       0.1,
     );
     engine.frequency.setTargetAtTime(
-      45 + race.player.speed * 4,
+      45 +
+        race.player.speed * 4 +
+        (cpu
+          ? Math.sin(clock * 36) * 1.2 + (physicsEvents?.boosting ? 14 : 0)
+          : 0),
       audio.currentTime,
       0.1,
     );
     engineFilter.frequency.setTargetAtTime(
-      550 + race.player.speed * 32,
+      550 + race.player.speed * 32 + (cpu && physicsEvents?.drifting ? 350 : 0),
       audio.currentTime,
       0.12,
     );
   }
-  renderer.render(scene, camera);
+  if (cpu) {
+    if (ready) renderer.render(camera, race, physicsEvents, clock);
+  } else renderer.render(scene, camera);
 }
 addEventListener("resize", () => {
   camera.aspect = innerWidth / innerHeight;
