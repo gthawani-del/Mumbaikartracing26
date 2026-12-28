@@ -7,8 +7,18 @@ handler = functools.partial(http.server.SimpleHTTPRequestHandler, directory=os.g
 server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), handler)
 threading.Thread(target=server.serve_forever, daemon=True).start()
 with sync_playwright() as p:
-    browser = p.chromium.launch(executable_path=os.getenv("CHROME"), args=["--disable-gpu"])
-    page = browser.new_page(viewport=dict(width=width, height=height), has_touch=width < height)
+    args = ["--disable-gpu"]
+    if os.getenv("RASTER_THREADS"):
+        args.append("--num-raster-threads=" + str(int(os.environ["RASTER_THREADS"])))
+    browser = p.chromium.launch(executable_path=os.getenv("CHROME"), args=args)
+    video = os.getenv("VIDEO")
+    capture = os.getenv("CAPTURE")
+    options = dict(viewport=dict(width=width,height=height),has_touch=width<height)
+    if video:
+        options.update(record_video_dir=os.path.dirname(os.path.abspath(video)),
+                       record_video_size=options["viewport"])
+    context = browser.new_context(**options)
+    page = context.new_page()
     errors = []
     page.on("pageerror", lambda e: errors.append(str(e)))
     page.add_init_script("""window.samples=[];
@@ -29,14 +39,35 @@ with sync_playwright() as p:
     }""")
     page.goto(f"http://127.0.0.1:{server.server_port}/marine-drive.html?race=1")
     page.wait_for_function("document.querySelector('#loading').textContent.includes('ready')")
+    if capture:
+        from rickshaw_capture import Capture
+        recorder = Capture(page, capture)
     page.click("#start")
     page.wait_for_function("!document.querySelector('#strip').hidden")
     page.keyboard.down("ArrowUp")
     page.evaluate("""samples=[]; setInterval(()=>{
       const b=document.querySelector('#swap');if(!b.disabled && b.offsetWidth)b.click()
     },100)""")
-    page.wait_for_function("document.querySelector('#overlay-label').textContent==='CHEQUERED FLAG'", timeout=150000)
+    page.evaluate("""() => new Promise((done, fail) => {
+        const label = document.querySelector('#overlay-label');
+        const observer = new MutationObserver(() => {
+            if(label.textContent !== 'CHEQUERED FLAG') return;
+            observer.disconnect();
+            clearTimeout(timer);
+            done();
+        });
+        const timer = setTimeout(() => fail(Error('Race timed out')),150000);
+        observer.observe(label, {childList:true, characterData:true, subtree:true});
+    })""")
     data, refresh = page.evaluate("[samples,refresh]")
+    if video or capture:
+        page.wait_for_timeout(1800)
+    if capture:
+        recorder.stop()
+    context.close()
+    if video:
+        page.video.save_as(video)
+        page.video.delete()
     browser.close()
     assert not errors, errors
     duration = data[-1][0]-data[0][0]
@@ -55,7 +86,18 @@ with sync_playwright() as p:
             start = i
         if not fold and data[i-1][1]:
             switches.append(round(1000*(i-start)/(t-data[start][0]),2))
-    print(json.dumps(dict(width=width,callbacks=callbacks,seconds=seconds,switches=switches,
+    # Also check overlapping one-second windows, including the last partial bucket.
+    end = 0
+    counts = []
+    for i, (t, _, _) in enumerate(data):
+        if t+1000 > data[-1][0]:
+            break
+        while end < len(data) and data[end][0] < t+1000:
+            end += 1
+        counts.append(end-i)
+    print(json.dumps(dict(width=width,recorded=bool(video or capture),raster_threads=os.getenv("RASTER_THREADS"),rolling_min=min(counts),
+                          max_gap_ms=round(max(b[0]-a[0] for a,b in zip(data,data[1:])),2),
+                          widths=sorted(set(r[2] for r in data)),callbacks=callbacks,seconds=seconds,switches=switches,
                           average=round(1000*(len(data)-1)/duration,2),
                           duration=duration/1000)))
     assert len(switches)==6

@@ -1,3 +1,4 @@
+import { projectionPool } from "./projection.js";
 import { pack, layout } from "./atlas.js";
 import { phase } from "./mechanics.js";
 import { bay, streets } from "./bay.js";
@@ -36,6 +37,10 @@ export function createCoast(locate, length) {
   }
   ctx.putImageData(pixels, 0, 0);
   const asphalt = g.createPattern(tile, "repeat");
+  const points = projectionPool(),
+    { project } = points;
+  const transform = new DOMMatrix();
+  const objects = [];
   const scenery = [],
     marks = [];
   const add = (name, d, lane, size, angle = 0) =>
@@ -72,6 +77,9 @@ export function createCoast(locate, length) {
     height,
     frames = 0,
     stamp = 0;
+  domElement.addEventListener("contextrestored", () => {
+    frames = stamp = 0;
+  });
   function setSize(w, h) {
     const ratio = Math.min(1, Math.sqrt(360000 / (w * h))) * scale;
     width = Math.max(1, Math.round(w * ratio));
@@ -97,6 +105,7 @@ export function createCoast(locate, length) {
     }
   }
   function render(camera, race, events, clock) {
+    if (g.isContextLost?.()) return;
     const now = performance.now();
     if (now - stamp > 2500) frames = stamp = 0;
     if (!stamp) stamp = now;
@@ -113,16 +122,7 @@ export function createCoast(locate, length) {
     camera.updateMatrixWorld();
     const m = camera.matrixWorldInverse.elements,
       f = (height * camera.projectionMatrix.elements[5]) / 2;
-    function project(x, y, z) {
-      const depth = -(m[2] * x + m[6] * y + m[10] * z + m[14]);
-      const k = f / Math.max(0.45, depth);
-      return [
-        width / 2 + k * (m[0] * x + m[4] * y + m[8] * z + m[12]),
-        height / 2 - k * (m[1] * x + m[5] * y + m[9] * z + m[13]),
-        k,
-        depth,
-      ];
-    }
+    points.begin(m, width, height, f);
     const horizon = Math.round(height / 2 - (f * m[6]) / m[5]);
     const yaw = -Math.atan2(m[2], m[10]);
     const span = Math.round(f * tau),
@@ -149,7 +149,6 @@ export function createCoast(locate, length) {
         return;
       g.fillStyle = color;
       g.strokeStyle = color;
-      g.lineWidth = 1;
       g.beginPath();
       g.moveTo(a[0], a[1]);
       g.lineTo(b[0], b[1]);
@@ -162,9 +161,9 @@ export function createCoast(locate, length) {
         g.stroke();
       }
     }
-    asphalt.setTransform(
-      new DOMMatrix().translate(-race.player.lane * 32, origin * 20),
-    );
+    transform.e = -race.player.lane * 32;
+    transform.f = origin * 20;
+    asphalt.setTransform(transform);
     const start = Math.floor((origin * 288) / length);
     function edge(i, lane, y = 0) {
       const { p, v } = sections[mod(i, 288)];
@@ -286,7 +285,7 @@ export function createCoast(locate, length) {
         g.fillRect(x, y, k * 0.16, k * 0.24);
       }
     }
-    const objects = [];
+    objects.length = 0;
     const v = race.v;
     if (v)
       for (const o of v.items) {
