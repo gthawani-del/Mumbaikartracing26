@@ -1,3 +1,4 @@
+import { deadline } from "./pacing.js";
 import { DURATION } from "./mechanics.js";
 import { init, profile, prices, buy, zone, swap, settle } from "./v2.js";
 import { burst, tone, cheer } from "./festival.js";
@@ -930,12 +931,17 @@ let cameraTargetInitialized = false;
 let physicsAccumulator = 0;
 let last = performance.now();
 let nextFrame = 0;
+document.addEventListener("visibilitychange", () => {
+  if (!cpu) return;
+  last = performance.now();
+  nextFrame = last;
+});
 function frame(now) {
   requestAnimationFrame(frame);
   // Keep simulation time independent of the CPU drawing budget.
   if (cpu) {
-    if (now + 1 < nextFrame) return;
-    nextFrame = Math.max(nextFrame + 1000 / 30, now + 16);
+    if (document.hidden || now + 2 < nextFrame) return;
+    nextFrame = deadline(now, nextFrame);
   }
   const elapsed = Math.max(0, (now - last) / 1000);
   const dt = Math.min(elapsed, 0.05);
@@ -954,7 +960,8 @@ function frame(now) {
   if (mode === "racing") {
     const beforeCoins = race.v?.coins;
     physicsAccumulator +=
-      elapsed * (cpu && race.player.distance > 3 * length - 12 ? 0.48 : 1);
+      (cpu ? Math.min(elapsed, 0.25) : elapsed) *
+      (cpu && race.player.distance > 3 * length - 12 ? 0.48 : 1);
     while (physicsAccumulator > 0 && !race.finished) {
       const step = Math.min(physicsAccumulator, 0.05);
       const stepEvents = tick(

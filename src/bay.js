@@ -3,7 +3,7 @@ function surface(w, h) {
   const canvas = document.createElement("canvas");
   canvas.width = w;
   canvas.height = h;
-  return canvas.getContext("2d");
+  return canvas.getContext("2d", { willReadFrequently: true });
 }
 function box(c, color, x, y, w, h) {
   c.fillStyle = color;

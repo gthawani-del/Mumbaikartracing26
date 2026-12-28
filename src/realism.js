@@ -1,3 +1,4 @@
+import { pack, layout } from "./atlas.js";
 import { phase } from "./mechanics.js";
 import { bay, streets } from "./bay.js";
 import { roadArt } from "./road-art.js";
@@ -15,7 +16,10 @@ export const nextScale = (s, fps) =>
 
 export function createCoast(locate, length) {
   const domElement = document.createElement("canvas");
-  const g = domElement.getContext("2d", { alpha: false });
+  const g = domElement.getContext("2d", {
+    alpha: false,
+    willReadFrequently: true,
+  });
   const sky = bay(),
     street = streets(),
     sheets = {};
@@ -70,55 +74,31 @@ export function createCoast(locate, length) {
     stamp = 0;
   function setSize(w, h) {
     const ratio = Math.min(1, Math.sqrt(360000 / (w * h))) * scale;
-    domElement.width = width = Math.round(w * ratio);
-    domElement.height = height = Math.round(h * ratio);
+    width = Math.max(1, Math.round(w * ratio));
+    height = Math.max(1, Math.round(h * ratio));
+    if (domElement.width !== width) domElement.width = width;
+    if (domElement.height !== height) domElement.height = height;
   }
   async function load() {
-    await Promise.all(
-      Object.entries({
-        auto: [72, 9],
-        fold: [48, 8],
-        bike: [72, 9],
-        wheelie: [24, 6],
-        taxi: [16, 4],
-        bus: [16, 4],
-
-        palm: [4, 2],
-      }).map(async ([name, [n, cols]]) => {
-        const image = new Image();
-        image.src = "/assets/" + name + "-views.webp";
+    // Decode and compact one sheet at a time before the countdown.
+    for (const name of Object.keys(layout)) {
+      const url = "/assets/" + name + "-views.webp";
+      let image;
+      if (typeof createImageBitmap === "function") {
+        const response = await fetch(url);
+        if (!response.ok) throw new Error("Cannot load " + name);
+        image = await createImageBitmap(await response.blob());
+      } else {
+        image = new Image();
+        image.src = url;
         await image.decode();
-        // Decode before the countdown so the first switch needs no image decode.
-        const pixels =
-          typeof createImageBitmap === "function"
-            ? await createImageBitmap(image)
-            : image;
-        if (name === "fold") {
-          // Copy individual poses once, avoiding atlas resampling on the first gate.
-          sheets.fold = Array.from({ length: n }, (_, i) => {
-            const c = document.createElement("canvas");
-            c.width = c.height = 320;
-            const ctx = c.getContext("2d", { willReadFrequently: true });
-            ctx.drawImage(
-              pixels,
-              (i % cols) * 320,
-              Math.floor(i / cols) * 320,
-              320,
-              320,
-              0,
-              0,
-              320,
-              320,
-            );
-            return c;
-          });
-          pixels.close?.();
-        } else sheets[name] = { image: pixels, n, cols };
-      }),
-    );
+      }
+      sheets[name] = pack(image, layout[name]);
+    }
   }
   function render(camera, race, events, clock) {
     const now = performance.now();
+    if (now - stamp > 2500) frames = stamp = 0;
     if (!stamp) stamp = now;
     if (now - stamp >= 1500) {
       const next = nextScale(scale, (frames * 1000) / (now - stamp));
@@ -159,6 +139,14 @@ export function createCoast(locate, length) {
     }
     const origin = race.player.distance;
     function quad(a, b, c, d, color) {
+      // Reject fully clipped strips before allocating a canvas path.
+      if (
+        Math.min(a[1], b[1], c[1], d[1]) > height + 2 ||
+        Math.max(a[1], b[1], c[1], d[1]) < -2 ||
+        Math.min(a[0], b[0], c[0], d[0]) > width + 2 ||
+        Math.max(a[0], b[0], c[0], d[0]) < -2
+      )
+        return;
       g.fillStyle = color;
       g.strokeStyle = color;
       g.lineWidth = 1;
@@ -367,7 +355,7 @@ export function createCoast(locate, length) {
         continue;
       }
       {
-        const { image, n, cols } = sheets[name],
+        const { n } = sheets[name],
           index = viewIndex(angle, n);
         for (let j = 0; j < 4; j++) {
           g.fillStyle = name === "palm" ? "#11161c15" : "#11161c31";
@@ -409,17 +397,7 @@ export function createCoast(locate, length) {
             g.rotate(-race.player.lateralSpeed * 0.036);
             const sheet = events?.boosting ? sheets.wheelie : sheets.bike;
             const tile = viewIndex(angle, sheet.n);
-            g.drawImage(
-              sheet.image,
-              (tile % sheet.cols) * 256,
-              Math.floor(tile / sheet.cols) * 256,
-              256,
-              256,
-              -b / 2,
-              -b * 0.93,
-              b,
-              b,
-            );
+            sheet.draw(g, tile, -b / 2, -b * 0.93, b);
             if (events?.boosting) {
               g.fillStyle = "#56ffff";
               for (const side of [-1, 1])
@@ -449,17 +427,7 @@ export function createCoast(locate, length) {
               Math.sin(origin * 1.45)
             : 0;
           g.translate(0, ground - (lift * w) / 1.17 + bounce);
-          g.drawImage(
-            image,
-            (index % cols) * 256,
-            Math.floor(index / cols) * 256,
-            256,
-            256,
-            -w / 2,
-            -w / 2,
-            w,
-            w,
-          );
+          sheets[name].draw(g, index, -w / 2, -w / 2, w);
           if (hero && Math.cos(angle) > 0.8) {
             const dx = w * 0.36 * Math.sin((index * tau) / n);
             g.fillStyle = "#f74124";
@@ -513,7 +481,7 @@ export function createCoast(locate, length) {
             g.save();
             g.translate(0, ground - 0.2735 * w);
             g.rotate(-race.player.lateralSpeed * 0.009);
-            g.drawImage(sheets.fold[idx], -size / 2, -size / 2, size, size);
+            sheets.fold.draw(g, idx, -size / 2, -size / 2, size);
             g.restore();
           } else drawVehicle(v.vehicle);
           if (v.p.owned.includes("paint")) {
