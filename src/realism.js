@@ -1,4 +1,6 @@
-import { roadArt, transform } from "./road-art.js";
+import { phase } from "./mechanics.js";
+import { bay, streets } from "./bay.js";
+import { roadArt } from "./road-art.js";
 // CPU drawing uses the same world coordinates and camera as WebGL.
 const tau = 2 * Math.PI;
 const mod = (n, size) => ((n % size) + size) % size;
@@ -11,66 +13,11 @@ export const nextScale = (s, fps) =>
     Math.min(1, Math.round(10 * s + (fps < 25 ? -1 : fps > 29.5 ? 1 : 0)) / 10),
   );
 
-function backdrop() {
-  const c = document.createElement("canvas");
-  c.width = 4096;
-  c.height = 512;
-  const g = c.getContext("2d");
-  let seed = 2026;
-  const rand = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
-  const sky = g.createLinearGradient(0, 0, 0, 512);
-  ["#365777", "#7898ad", "#e8c4ae", "#ffce94"].forEach((color, i) =>
-    sky.addColorStop([0, 0.55, 0.91, 1][i], color),
-  );
-  g.fillStyle = sky;
-  g.fillRect(0, 0, 4096, 512);
-  for (let i = 0; i < 230; i++) {
-    let x = rand() * 4096,
-      y = 240 + rand() * 210;
-    g.fillStyle = "rgba(255,237,223,.062)";
-    for (let j = 0; j < 12; j++) {
-      g.beginPath();
-      g.ellipse(
-        x + rand() * 126,
-        y + rand() * 14,
-        rand() * 65,
-        rand() * 7,
-        0,
-        0,
-        tau,
-      );
-      g.fill();
-    }
-  }
-  const glow = g.createRadialGradient(2180, 447, 9, 2180, 447, 245);
-  glow.addColorStop(0, "#fffce0");
-  glow.addColorStop(0.07, "#ffe3aacc");
-  glow.addColorStop(1, "#ffa86100");
-  g.fillStyle = glow;
-  g.fillRect(1900, 190, 550, 322);
-  for (let layer = 0; layer < 3; layer++) {
-    for (let x = 0; x < 4096;) {
-      const width = 7 + rand() * 22,
-        h = 5 + (1 + Math.sin(x / 153)) * rand() * (56 - layer * 15);
-      g.fillStyle = ["#b79f97", "#998e8b", "#737d82"][layer];
-      g.fillRect(x, 512 - h, width, h);
-      g.fillRect(x + width * 0.2, 509 - h, width * 0.46, 4);
-      g.fillStyle = "#ffe1be45";
-      g.fillRect(x, 512 - h, width * 0.22, h);
-      for (let y = 516 - h; y < 512; y += 5) {
-        g.fillStyle = rand() < 0.18 ? "#ffe7a895" : "#414f5b38";
-        g.fillRect(x + 2, y, width - 4, 1.5);
-      }
-      x += width + rand() * 6;
-    }
-  }
-  return c;
-}
-
 export function createCoast(locate, length) {
   const domElement = document.createElement("canvas");
   const g = domElement.getContext("2d", { alpha: false });
-  const sky = backdrop(),
+  const sky = bay(),
+    street = streets(),
     sheets = {};
   // Fine aggregate and salt staining, generated once and tiled over the road.
   const tile = document.createElement("canvas");
@@ -80,7 +27,7 @@ export function createCoast(locate, length) {
   let seed = 824;
   for (let i = 0; i < pixels.data.length; i += 4) {
     seed = (seed * 16807) % 2147483647;
-    const value = 62 + (seed % 18);
+    const value = 55 + (seed % 24);
     pixels.data.set([value - 3, value - 2, value, 255], i);
   }
   ctx.putImageData(pixels, 0, 0);
@@ -97,16 +44,22 @@ export function createCoast(locate, length) {
       7.5 + (i % 3) * 0.8,
       i * 1.4,
     );
-  for (let i = 0; i < 24; i++)
+  for (let i = 0; i < 34; i++)
     add(
-      "building",
-      (i * length) / 24,
-      27 + (i % 3) * 3,
-      10 + (i % 4) * 1.5,
-      Math.PI / 2,
+      "block" + ((i * 5 + 2) % 6),
+      (i * length) / 34,
+      23 + (i % 3) * 1.4,
+      18 + (i % 3) * 3,
     );
-  for (let i = 0; i < 18; i++)
-    add("lamp", (i * length) / 18, i % 2 ? 16 : -16, 5.2);
+  for (let i = 0; i < 48; i++)
+    add("lamp", (i * length) / 48, i % 3 === 0 ? 10.6 : -11.5, 7.9);
+  for (let i = 0; i < 8; i++)
+    add("board" + (i % 4), ((i + 0.43) * length) / 8, 11.5, 4.9);
+  for (let i = 0; i < 19; i++) {
+    const d = ((i + 0.18) * length) / 19;
+    add("walk" + (i % 6), d, -13.1, 1.8);
+    if (i % 3 === 0) add("walk" + ((i + 1) % 6), d + 0.64, -14.1, 1.8);
+  }
   const sections = Array.from({ length: 288 }, (_, i) =>
     locate((i * length) / 288),
   );
@@ -124,6 +77,7 @@ export function createCoast(locate, length) {
     await Promise.all(
       Object.entries({
         auto: [72, 9],
+        fold: [48, 8],
         bike: [72, 9],
         wheelie: [24, 6],
         taxi: [16, 4],
@@ -169,7 +123,7 @@ export function createCoast(locate, length) {
         depth,
       ];
     }
-    const horizon = Math.round(height / 2 + (f * m[6]) / m[5]);
+    const horizon = Math.round(height / 2 - (f * m[6]) / m[5]);
     const yaw = -Math.atan2(m[2], m[10]);
     const span = Math.round(f * tau),
       left = Math.round(width / 2 - span / 2 + yaw * f);
@@ -177,10 +131,10 @@ export function createCoast(locate, length) {
     g.fillRect(0, 0, width, height);
     for (let x = left - span; x < width; x += span)
       if (x + span > 0)
-        g.drawImage(sky, x, horizon - f * 0.785, span, f * 0.785 + 1);
+        g.drawImage(sky, x, horizon - f * 0.785, span, f * 0.98125 + 1);
     for (let i = 0; i < (scale <= 0.8 ? 28 : 90); i++) {
       const y = horizon + (((i * 47) % 137) * height) / 1000;
-      g.fillStyle = i % 3 ? "#d8cbb52e" : "#22394544";
+      g.fillStyle = i % 3 ? "#fec99838" : "#34425257";
       g.fillRect(mod(i * 193 + yaw * f + clock * 3, width), y, 2 + (i % 31), 1);
     }
     const origin = race.player.distance;
@@ -223,44 +177,53 @@ export function createCoast(locate, length) {
           col,
         );
       if (i > start + 15 || (scale <= 0.8 && i > start + 5)) {
-        strip(-18, 17, "#b6a795");
+        strip(-15, 17, "#9c8978");
         strip(15, 42, "#657051");
-        strip(-8, 8, "#49494b");
+        strip(-8, 8, "#424147");
         for (const side of [-1, 1])
-          strip(side * 8, side * 8.6, i % 2 ? "#cf6739" : "#eee0bf", 0.06);
+          strip(side * 8, side * 8.6, i % 2 ? "#313033" : "#ecb343", 0.06);
 
-        strip(-17.2, -17, "#494849", 1.08);
+        strip(-15.3, -15, "#494849", 0.44);
         continue;
       }
-      strip(-18, -8, "#b09d87");
-      strip(8, 17, "#b09d87");
+      strip(-15, -8, "#87796c");
+      strip(8, 17, "#87796c");
       quad(
-        edge(i, -17, 0),
-        edge(i, -17, 0.65),
-        edge(i + 1, -17, 0.65),
-        edge(i + 1, -17, 0),
+        edge(i, -15, 0),
+        edge(i, -15, 0.44),
+        edge(i + 1, -15, 0.44),
+        edge(i + 1, -15, 0),
         "#645e59",
       );
-      strip(-17.5, -17, "#e0c5a3", 0.65);
+      strip(-15.5, -15, "#d6ad83", 0.44);
+      if (i % 2 === 0) {
+        const [sx, sy, sk, sz] = edge(i, -14, 0.05);
+        if (sz > 2 && sx < width + sk * 3 && sx > -sk * 2) {
+          g.fillStyle = "#353638";
+          g.fillRect(sx - sk, sy - sk * 0.41, sk * 2, 0.39 * sk);
+          g.fillStyle = "#8c7866";
+          g.fillRect(sx - sk * 1.08, sy - sk * 0.53, sk * 2.16, 0.14 * sk);
+        }
+      }
       for (const side of [-1, 1]) {
         quad(
           edge(i, side * 9),
-          edge(i, side * 16),
-          edge(i + 1, side * 16),
+          edge(i, side * 15),
+          edge(i + 1, side * 15),
           edge(i + 1, side * 9),
-          "#b6a795",
+          "#9c8978",
         );
       }
       strip(15, 42, "#657051");
       strip(-8.05, 8.05, asphalt);
       for (const side of [-1, 1]) {
-        strip(side * 8, side * 8.6, i % 2 ? "#cf6739" : "#eee0bf", 0.06);
+        strip(side * 8, side * 8.6, i % 2 ? "#313033" : "#ecb343", 0.06);
         strip(side * 7.72, side * 7.83, "#e9dabc");
         strip(side * 8.65, side * 9.1, "#796e62");
         strip(side * 9.2, side * 9.29, "#d6c5ad");
         if (side === -1) {
-          strip(-17.2, -17, "#494849", 1.08);
-          const [px, py, k] = edge(i, -17, 1.08);
+          strip(-15.3, -15, "#494849", 0.44);
+          const [px, py, k] = edge(i, -15, 0.44);
           g.fillStyle = "#494849";
           g.fillRect(px, py, Math.max(1, k * 0.08), k * 0.48);
         }
@@ -384,13 +347,11 @@ export function createCoast(locate, length) {
         continue;
       }
       const ground = w / 2.34;
-      if (name === "lamp") {
-        g.fillStyle = "#393b40";
-        g.fillRect(-0.06 * k, -ground, 0.12 * k, 2 * ground);
-        g.fillRect(-k, -ground, k, 0.11 * k);
-        g.fillStyle = "#fff0bc";
-        g.fillRect(-k, -ground, 0.45 * k, 0.2 * k);
-      } else {
+      if (street(g, name, k, ground)) {
+        g.restore();
+        continue;
+      }
+      {
         const { image, n, cols } = sheets[name],
           index = viewIndex(angle, n);
         for (let j = 0; j < 4; j++) {
@@ -409,7 +370,7 @@ export function createCoast(locate, length) {
         }
         if (hero && v) {
           g.translate(0, -Math.sin((v.jump / 1.15) * Math.PI) * k * 1.35);
-          if (v.shield) {
+          if (v.shield && !v.transition) {
             g.strokeStyle = "#65dbffad";
             g.lineWidth = 2;
             g.beginPath();
@@ -530,7 +491,26 @@ export function createCoast(locate, length) {
           g.restore();
         };
         if (hero && v) {
-          transform(g, v, w, ground, drawVehicle);
+          if (v.transition > 0) {
+            const u = phase(v.vehicle, v.transition),
+              idx = Math.round(47 * u),
+              size = w * 1.466;
+            g.save();
+            g.translate(0, ground - 0.2735 * w);
+            g.rotate(-race.player.lateralSpeed * 0.009);
+            g.drawImage(
+              sheets.fold.image,
+              (idx % 8) * 320,
+              Math.floor(idx / 8) * 320,
+              320,
+              320,
+              -size / 2,
+              -size / 2,
+              size,
+              size,
+            );
+            g.restore();
+          } else drawVehicle(v.vehicle);
           if (v.p.owned.includes("paint")) {
             g.fillStyle = "#00fce6";
             g.fillRect(-w * 0.134, ground - w * 0.005, w * 0.268, w * 0.021);

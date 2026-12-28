@@ -1,3 +1,4 @@
+import { DURATION } from "./mechanics.js";
 import { init, profile, prices, buy, zone, swap, settle } from "./v2.js";
 import { burst, tone, cheer } from "./festival.js";
 import { createCoast } from "./realism.js";
@@ -673,8 +674,10 @@ $("status").onclick = () => {
 };
 function switchRide() {
   if (mode === "racing" && cpu && swap(race) && audio && sound) {
-    tone(audio, 385, 0.16);
-    tone(audio, 860, 0.25, 0.14);
+    for (const hit of [0, 0.18, 0.62, 1.13, 1.42]) {
+      tone(audio, 230, 0.15, hit, true);
+      tone(audio, 1520, 0.06, hit + 0.016, true);
+    }
   }
 }
 $("swap").onclick = switchRide;
@@ -844,7 +847,7 @@ addEventListener("keydown", (e) => {
   if (e.code === "Escape" && !e.repeat) pause();
   if (keymap[e.code]) {
     e.preventDefault();
-    if (mode === "racing") input[keymap[e.code]] = true;
+    if (mode === "racing" || mode === "countdown") input[keymap[e.code]] = true;
   }
 });
 addEventListener("keyup", (e) => {
@@ -1023,9 +1026,9 @@ function frame(now) {
     } else {
       const at = locate(race.player.distance, race.player.lane);
       lookTarget.copy(at.p).addScaledVector(at.v, 10);
-      lookTarget.y += 1.7;
+      lookTarget.y += cpu ? 1.54 : 1.7;
       camTarget.copy(at.p).addScaledVector(at.v, -11);
-      camTarget.y += 2.8;
+      camTarget.y += cpu ? 3.95 : 2.8;
     }
     const cameraSmoothing = 1 - Math.exp(-dt * 4);
     cameraBase.lerp(camTarget, cameraSmoothing);
@@ -1043,7 +1046,18 @@ function frame(now) {
       camera.position.y += (Math.random() * 2 - 1) * shake * 0.6;
       camera.position.z += (Math.random() * 2 - 1) * shake * 0.35;
     }
-    camera.lookAt(target);
+    if (cpu && race.v?.transition > 0) {
+      const t = 1 - race.v.transition / DURATION;
+      const push = Math.sin(Math.PI * t) ** 2;
+      const at = locate(race.player.distance, race.player.lane);
+      const distance = Math.min(11.4, 6.3 * Math.max(1, 0.94 / camera.aspect));
+      const close = at.p.clone().addScaledVector(at.v, -distance);
+      close.y = 1.64 + (distance - 6.3) * 0.26;
+      camera.position.lerp(close, push);
+      const focus = at.p.clone();
+      focus.y = 1.3;
+      camera.lookAt(focus.lerp(target, 1 - push));
+    } else camera.lookAt(target);
     setText("speed", Math.round(race.player.speed * 3.6));
     setText(
       "lap",

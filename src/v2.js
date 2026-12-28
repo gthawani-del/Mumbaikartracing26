@@ -1,3 +1,4 @@
+import { DURATION } from "./mechanics.js";
 export const prices = { paint: 15, horn: 20, kit: 35, turbo: 50 };
 export function profile() {
   try {
@@ -102,7 +103,7 @@ export function swap(r) {
   v.used.add(gate);
   v.from = v.vehicle;
   v.vehicle = v.vehicle === "auto" ? "bike" : "auto";
-  v.transition = 0.95;
+  v.transition = DURATION;
   message(r, v.vehicle === "bike" ? "BIKE  /  AGILITY" : "AUTO  /  ARMOUR");
   return true;
 }
