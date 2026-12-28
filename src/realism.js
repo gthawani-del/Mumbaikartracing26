@@ -69,7 +69,7 @@ export function createCoast(locate, length) {
     frames = 0,
     stamp = 0;
   function setSize(w, h) {
-    const ratio = Math.min(1, Math.sqrt(470000 / (w * h))) * scale;
+    const ratio = Math.min(1, Math.sqrt(360000 / (w * h))) * scale;
     domElement.width = width = Math.round(w * ratio);
     domElement.height = height = Math.round(h * ratio);
   }
@@ -82,7 +82,7 @@ export function createCoast(locate, length) {
         wheelie: [24, 6],
         taxi: [16, 4],
         bus: [16, 4],
-        building: [8, 4],
+
         palm: [4, 2],
       }).map(async ([name, [n, cols]]) => {
         const image = new Image();
@@ -93,7 +93,27 @@ export function createCoast(locate, length) {
           typeof createImageBitmap === "function"
             ? await createImageBitmap(image)
             : image;
-        sheets[name] = { image: pixels, n, cols };
+        if (name === "fold") {
+          // Copy individual poses once, avoiding atlas resampling on the first gate.
+          sheets.fold = Array.from({ length: n }, (_, i) => {
+            const c = document.createElement("canvas");
+            c.width = c.height = 320;
+            const ctx = c.getContext("2d", { willReadFrequently: true });
+            ctx.drawImage(
+              pixels,
+              (i % cols) * 320,
+              Math.floor(i / cols) * 320,
+              320,
+              320,
+              0,
+              0,
+              320,
+              320,
+            );
+            return c;
+          });
+          pixels.close?.();
+        } else sheets[name] = { image: pixels, n, cols };
       }),
     );
   }
@@ -102,7 +122,7 @@ export function createCoast(locate, length) {
     if (!stamp) stamp = now;
     if (now - stamp >= 1500) {
       const next = nextScale(scale, (frames * 1000) / (now - stamp));
-      if (next !== scale) {
+      if (next !== scale && !race.v?.transition) {
         scale = next;
         setSize(innerWidth, innerHeight);
       }
@@ -315,12 +335,7 @@ export function createCoast(locate, length) {
     }
     for (const o of scenery) {
       if (Math.abs(relativeDistance(o.d, origin, length)) < 150)
-        item(
-          o.name,
-          o.p,
-          o.size,
-          o.name === "building" ? locate(o.d).angle + Math.PI / 2 : o.angle,
-        );
+        item(o.name, o.p, o.size, o.angle);
     }
     race.traffic.forEach((r, i) => {
       const a = locate(r.distance, r.lane);
@@ -498,17 +513,7 @@ export function createCoast(locate, length) {
             g.save();
             g.translate(0, ground - 0.2735 * w);
             g.rotate(-race.player.lateralSpeed * 0.009);
-            g.drawImage(
-              sheets.fold.image,
-              (idx % 8) * 320,
-              Math.floor(idx / 8) * 320,
-              320,
-              320,
-              -size / 2,
-              -size / 2,
-              size,
-              size,
-            );
+            g.drawImage(sheets.fold[idx], -size / 2, -size / 2, size, size);
             g.restore();
           } else drawVehicle(v.vehicle);
           if (v.p.owned.includes("paint")) {
