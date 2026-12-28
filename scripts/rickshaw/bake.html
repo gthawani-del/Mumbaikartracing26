@@ -1,0 +1,21 @@
+<script type=importmap>{"imports":{"three":"/node_modules/three/build/three.module.js","three/addons/":"/node_modules/three/examples/jsm/"}}</script><script type=module>
+import * as T from "three";
+let r=new T.WebGLRenderer({alpha:true,antialias:true,preserveDrawingBuffer:true});r.setSize(320,320);r.toneMapping=T.ACESFilmicToneMapping;r.toneMappingExposure=1.23;
+let scene=new T.Scene(),sun=new T.DirectionalLight(0xffd5a0,2.9);sun.position.set(-4,5,-3);scene.add(sun,new T.HemisphereLight(0xe4f2ff,0xe1b9a0,1.85))
+let c=new T.PerspectiveCamera(25,1,.01,100);c.position.set(0,.32,-2.65);c.lookAt(0,0,0)
+import {motorcycle} from "./bike.js";let m;window.load=async()=>{if(m)scene.remove(m);m=motorcycle(T);scene.add(m)}
+window.draw=(a,lift)=>{m.rotation.order="YXZ";m.rotation.x=lift?-.33:0;m.position.y=lift?.072:0;m.rotation.y=a;r.render(scene,c);return r.domElement.toDataURL('image/png').split(',')[1]}
+</script>
+<label><input id="lift" type="checkbox">Wheelie</label><button id="export">Export bike atlas</button>
+<script type=module>
+document.getElementById("export").onclick=async()=>{
+ await window.load();const lift=document.getElementById("lift").checked,cols=lift?6:9,count=lift?24:72;
+ const out=document.createElement("canvas");out.width=256*cols;out.height=256*count/cols;
+ const ctx=out.getContext("2d");
+ for(let i=0;i<count;i++){
+   const img=new Image();img.src="data:image/png;base64,"+window.draw(i*2*Math.PI/count,lift);await img.decode();
+   ctx.drawImage(img,256*(i%cols),256*Math.floor(i/cols),256,256)
+ }
+ const a=document.createElement("a");a.download=lift?"wheelie-views.webp":"bike-views.webp";a.href=out.toDataURL("image/webp",.94);a.click();
+}
+</script>

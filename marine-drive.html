@@ -28,9 +28,13 @@
       <p class="eyebrow">MARINE DRIVE CIRCUIT</p>
       <h1>The city.<br />The sea.<br /><em>The chase.</em></h1>
       <p class="intro">
-        Six autos. Three laps. One Queen’s Necklace.<br />Take the inside line
+        Six racers. Three laps. One Queen’s Necklace.<br />Take the inside line
         and make Mumbai yours.
       </p>
+      <div id="garage" hidden>
+        <div class="pick"><button id="auto">Auto · Armour</button><button id="bike">Bike · Agility</button></div>
+        <details><summary id="bank">Garage</summary><div id="shop"></div></details>
+      </div>
       <div class="tags">
         <span>3 laps</span><span>5 rivals</span><span>Arcade racing</span>
       </div>
@@ -43,7 +47,7 @@
         <summary>How to race</summary>
         <p>
           W / ↑ accelerate · S / ↓ brake<br />A D / ← → steer · Space drift<br />Shift
-          boost · Esc pause
+          boost · Esc pause<br/>T switch at gates · H horn
         </p>
         <p>
           Steering follows the circuit. Drift while steering to charge boost. On
@@ -51,6 +55,8 @@
         </p>
       </details>
     </main>
+    <div id="strip" hidden><button id="status" aria-label="Horn and vehicle status"></button><button id="swap"></button><small id="notice"></small></div>
+    <canvas id="party" hidden></canvas>
     <div id="countdown" role="status"></div>
     <section id="dashboard" hidden>
       <div class="speed"><b id="speed">0</b><small>KM/H</small></div>
@@ -81,7 +87,7 @@
       <p class="eyebrow" id="overlay-label">RACE PAUSED</p>
       <h2 id="result">Take a breather.</h2>
       <p id="result-detail"></p>
-      <button id="resume" class="primary">Resume race</button
+      <div id="podium" hidden></div><button id="resume" class="primary">Resume race</button
       ><button id="restart">Race again</button
       ><button id="home">Back to menu</button>
     </section>

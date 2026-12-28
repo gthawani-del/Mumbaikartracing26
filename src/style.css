@@ -168,11 +168,26 @@ h1 em {
   color: #fff8e8;
   text-decoration: none;
 }
-.sea-link-entry:hover { background: #224755; }
-.sea-link-entry:focus-visible { outline: 3px solid #ffd473; outline-offset: 4px; }
-.sea-link-entry strong { display: block; font-size: 13px; }
-.sea-link-entry small { margin-top: 5px; font-size: 9px; letter-spacing: .3px; }
-.sea-link-entry b { color: #ffc86a; font-size: 22px; }
+.sea-link-entry:hover {
+  background: #224755;
+}
+.sea-link-entry:focus-visible {
+  outline: 3px solid #ffd473;
+  outline-offset: 4px;
+}
+.sea-link-entry strong {
+  display: block;
+  font-size: 13px;
+}
+.sea-link-entry small {
+  margin-top: 5px;
+  font-size: 9px;
+  letter-spacing: 0.3px;
+}
+.sea-link-entry b {
+  color: #ffc86a;
+  font-size: 22px;
+}
 details {
   margin-top: 22px;
   font-size: 12px;
@@ -447,4 +462,168 @@ h2 {
     width: 80px;
     height: 80px;
   }
+}
+#strip {
+  position: fixed;
+  z-index: 3;
+  top: 91px;
+  left: 50%;
+  transform: translateX(-50%);
+  text-align: center;
+  white-space: nowrap;
+  pointer-events: none;
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.8px;
+}
+#status,
+#notice:not(:empty) {
+  background: #092333eb;
+  padding: 8px 12px;
+  border-radius: 8px;
+  color: #ffda81;
+  display: inline-block;
+}
+#notice {
+  display: block !important;
+  margin: 6px auto;
+  width: max-content;
+  color: white !important;
+  font-size: 11px;
+}
+#swap {
+  pointer-events: auto;
+  background: #66ffe3;
+  color: #102733;
+  font-weight: 900;
+  margin-left: 5px;
+  padding: 10px 13px;
+  touch-action: manipulation;
+}
+#swap:disabled {
+  background: #102936d9;
+  color: #c0ede9;
+  opacity: 1;
+}
+.pick,
+#shop {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.pick button[aria-pressed="true"] {
+  background: #70ffe3;
+  color: #112e39;
+}
+#shop button {
+  font-size: 12px;
+  margin-top: 8px;
+}
+#party {
+  position: fixed;
+  inset: 0;
+  z-index: 4;
+  pointer-events: none;
+}
+#podium {
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  gap: 3px;
+  margin: 12px auto 0;
+}
+#podium span {
+  padding: 10px 6px;
+  text-align: center;
+  min-width: 72px;
+  background: #275061;
+  font-size: 11px;
+}
+#podium span:nth-child(2) {
+  padding: 20px 6px;
+  background: #ffcb58;
+  color: #102c38;
+}
+#podium span:last-child {
+  padding: 6px;
+}
+#overlay {
+  max-height: 94vh;
+  overflow: auto;
+  padding: 24px;
+}
+@media (max-width: 760px) {
+  #strip {
+    top: 151px;
+    font-size: 10px;
+    letter-spacing: 0.2px;
+  }
+  #swap {
+    font-size: 11px;
+    padding: 10px 7px;
+  }
+  #status {
+    padding: 8px;
+  }
+  #menu {
+    padding-top: 90px;
+  }
+  #menu h1 {
+    font-size: clamp(32px, 6vh, 54px);
+  }
+}
+@media (max-height: 560px) {
+  #strip {
+    top: 83px;
+    font-size: 10px;
+  }
+  #menu {
+    padding-top: 75px;
+  }
+  #menu h1 {
+    font-size: 32px;
+    margin: 10px 0;
+  }
+  #menu .tags,
+  #menu .intro {
+    display: none;
+  }
+  #garage {
+    margin: 12px 0;
+  }
+  #garage details {
+    margin-top: 8px;
+  }
+}
+@media (min-width: 840px) {
+  #overlay.finish {
+    left: 23%;
+    width: 355px;
+    min-width: 0;
+  }
+}
+@media (max-width: 839px) and (min-height: 700px) {
+  #overlay.finish {
+    top: 32%;
+    padding: 15px;
+  }
+  #overlay.finish button {
+    margin-top: 7px;
+  }
+  #overlay.finish h2 {
+    font-size: 25px;
+    margin: 8px 0;
+  }
+}
+#status {
+  pointer-events: auto;
+  font-size: inherit;
+  font-weight: 800;
+  letter-spacing: inherit;
+}
+#hud,
+#strip,
+#dashboard {
+  font-variant-numeric: tabular-nums;
+  contain: layout style;
 }

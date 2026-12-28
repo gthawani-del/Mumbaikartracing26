@@ -1,3 +1,4 @@
+import { roadArt, transform } from "./road-art.js";
 // CPU drawing uses the same world coordinates and camera as WebGL.
 const tau = 2 * Math.PI;
 const mod = (n, size) => ((n % size) + size) % size;
@@ -115,7 +116,7 @@ export function createCoast(locate, length) {
     frames = 0,
     stamp = 0;
   function setSize(w, h) {
-    const ratio = Math.min(1, Math.sqrt(1050000 / (w * h))) * scale;
+    const ratio = Math.min(1, Math.sqrt(470000 / (w * h))) * scale;
     domElement.width = width = Math.round(w * ratio);
     domElement.height = height = Math.round(h * ratio);
   }
@@ -123,6 +124,8 @@ export function createCoast(locate, length) {
     await Promise.all(
       Object.entries({
         auto: [72, 9],
+        bike: [72, 9],
+        wheelie: [24, 6],
         taxi: [16, 4],
         bus: [16, 4],
         building: [8, 4],
@@ -131,7 +134,12 @@ export function createCoast(locate, length) {
         const image = new Image();
         image.src = "/assets/" + name + "-views.webp";
         await image.decode();
-        sheets[name] = { image, n, cols };
+        // Decode before the countdown so the first switch needs no image decode.
+        const pixels =
+          typeof createImageBitmap === "function"
+            ? await createImageBitmap(image)
+            : image;
+        sheets[name] = { image: pixels, n, cols };
       }),
     );
   }
@@ -168,8 +176,9 @@ export function createCoast(locate, length) {
     g.fillStyle = "#476f79";
     g.fillRect(0, 0, width, height);
     for (let x = left - span; x < width; x += span)
-      g.drawImage(sky, x, horizon - f * 0.785, span, f * 0.785 + 1);
-    for (let i = 0; i < 460; i++) {
+      if (x + span > 0)
+        g.drawImage(sky, x, horizon - f * 0.785, span, f * 0.785 + 1);
+    for (let i = 0; i < (scale <= 0.8 ? 28 : 90); i++) {
       const y = horizon + (((i * 47) % 137) * height) / 1000;
       g.fillStyle = i % 3 ? "#d8cbb52e" : "#22394544";
       g.fillRect(mod(i * 193 + yaw * f + clock * 3, width), y, 2 + (i % 31), 1);
@@ -199,7 +208,9 @@ export function createCoast(locate, length) {
       const { p, v } = sections[mod(i, 288)];
       return project(p.x + v.z * lane, y, p.z - v.x * lane);
     }
-    for (let i = start + 54; i >= start - 10; i--) {
+    for (let i = start + 51; i >= start - 10; i--) {
+      if (i > start + 15 && (i - start) % 3 !== 1) continue;
+      const stride = i > start + 15 ? 3 : 1;
       const a = edge(i, 0),
         b = edge(i + 1, 0);
       if (Math.max(a[3], b[3]) < 0.5) continue;
@@ -207,10 +218,20 @@ export function createCoast(locate, length) {
         quad(
           edge(i, l, y),
           edge(i, r, y),
-          edge(i + 1, r, y),
-          edge(i + 1, l, y),
+          edge(i + stride, r, y),
+          edge(i + stride, l, y),
           col,
         );
+      if (i > start + 15 || (scale <= 0.8 && i > start + 5)) {
+        strip(-18, 17, "#b6a795");
+        strip(15, 42, "#657051");
+        strip(-8, 8, "#49494b");
+        for (const side of [-1, 1])
+          strip(side * 8, side * 8.6, i % 2 ? "#cf6739" : "#eee0bf", 0.06);
+
+        strip(-17.2, -17, "#494849", 1.08);
+        continue;
+      }
       strip(-18, -8, "#b09d87");
       strip(8, 17, "#b09d87");
       quad(
@@ -243,8 +264,9 @@ export function createCoast(locate, length) {
           g.fillStyle = "#494849";
           g.fillRect(px, py, Math.max(1, k * 0.08), k * 0.48);
         }
-        for (const lane of [1.2, 2.6, 4.8, 6.1])
-          strip(side * lane, side * (lane + 0.38), "#171c2212");
+        if (scale > 0.8 && i < start + 9)
+          for (const lane of [1.2, 2.6, 4.8, 6.1])
+            strip(side * lane, side * (lane + 0.38), "#171c2212");
       }
       if (i % 3 === 0) strip(-0.07, 0.07, "#eae0c6");
       if (mod(i, 288) === 0) {
@@ -294,10 +316,28 @@ export function createCoast(locate, length) {
       }
     }
     const objects = [];
+    const v = race.v;
+    if (v)
+      for (const o of v.items) {
+        if (o.done || o.d - origin > 94 || o.d - origin < -9) continue;
+        const p =
+          o.kind === "tyre"
+            ? locate(o.d, o.lane).p
+            : (o.point ??= locate(o.d, o.lane).p);
+        const [x, y, k, z] = project(p.x, 0, p.z);
+        if (z > 1 && x > -k * 8 && x < width + k * 8)
+          objects.push({ x, y, k, z, o });
+      }
     function item(name, p, size, angle, hero = false) {
       const [x, y, k, z] = project(p.x, size / 2, p.z);
       const w = size * k * 1.17;
-      if (z < 1 || z > 160 || x + w < 0 || x - w > width) return;
+      if (
+        z < 1 ||
+        z > (scale <= 0.8 && !hero ? 110 : 160) ||
+        x + w < 0 ||
+        x - w > width
+      )
+        return;
       objects.push({
         name,
         x,
@@ -334,10 +374,15 @@ export function createCoast(locate, length) {
       );
     });
     objects.sort((a, b) => b.z - a.z);
-    for (const { name, x, y, k, z, w, angle, hero } of objects) {
+    for (const { name, x, y, k, z, w, angle, hero, o } of objects) {
       g.save();
       g.translate(x, y);
       g.globalAlpha = Math.min(1, Math.max(0.08, (155 - z) / 105));
+      if (o) {
+        roadArt(g, o, k, clock);
+        g.restore();
+        continue;
+      }
       const ground = w / 2.34;
       if (name === "lamp") {
         g.fillStyle = "#393b40";
@@ -362,76 +407,158 @@ export function createCoast(locate, length) {
           );
           g.fill();
         }
-        if (hero) g.rotate(-race.player.lateralSpeed * 0.009);
-        const lift =
-          name === "auto"
-            ? 0.32
-            : name === "bus"
-              ? 0.215
-              : name === "taxi"
-                ? 0.23
-                : 0.5;
-        const bounce = hero
-          ? 0.004 *
-            w *
-            Math.min(race.player.speed / 24, 1) *
-            Math.sin(origin * 1.45)
-          : 0;
-        g.translate(0, ground - (lift * w) / 1.17 + bounce);
-        g.drawImage(
-          image,
-          (index % cols) * 256,
-          Math.floor(index / cols) * 256,
-          256,
-          256,
-          -w / 2,
-          -w / 2,
-          w,
-          w,
-        );
-        if (hero && Math.cos(angle) > 0.8) {
-          const dx = w * 0.36 * Math.sin((index * tau) / n);
-          g.fillStyle = "#f74124";
-          for (const side of [-1, 1]) {
+        if (hero && v) {
+          g.translate(0, -Math.sin((v.jump / 1.15) * Math.PI) * k * 1.35);
+          if (v.shield) {
+            g.strokeStyle = "#65dbffad";
+            g.lineWidth = 2;
             g.beginPath();
-            g.arc(dx + side * w * 0.169, w * 0.095, w * 0.012, 0, tau);
-            g.fill();
-          }
-          g.fillStyle = "#191b1b";
-          g.fillRect(dx - w * 0.11, w * 0.135, w * 0.22, w * 0.07);
-          g.fillStyle = "#36cdbb";
-          g.fillRect(dx - w * 0.09, w * 0.145, w * 0.18, w * 0.05);
-          g.fillStyle = "#10272c";
-          g.font = "bold " + w * 0.038 + "px sans-serif";
-          g.textAlign = "center";
-          g.fillText("MH 02 26", dx, w * 0.184);
-          if (events?.drifting) {
-            g.fillStyle = "#cfcbc655";
-            for (let j = 0; j < 9; j++) {
-              const t = mod(clock * 2 + j / 9, 1);
-              g.beginPath();
-              g.arc(
-                dx +
-                  w * (((j % 2) - 0.5) * 0.37 - race.player.drift * t * 0.13),
-                w * (0.27 + t * 0.18),
-                w * t * 0.09,
-                0,
-                tau,
-              );
-              g.fill();
-            }
-          }
-          if (events?.boosting) {
-            g.fillStyle = "#ffb95c";
-            for (const side of [-1, 1])
-              g.fillRect(
-                dx + side * w * 0.09,
-                w * 0.21,
-                w * 0.03,
-                w * (0.07 + 0.02 * Math.sin(clock * 32)),
-              );
+            g.ellipse(
+              0,
+              ground - w * 0.29,
+              w * 0.32,
+              w * 0.37,
+              0,
+              0,
+              Math.PI * 2,
+            );
+            g.stroke();
           }
         }
+        const drawVehicle = (vehicle) => {
+          g.save();
+          if (hero && vehicle === "bike") {
+            const b = w * 0.76;
+            g.translate(0, ground + w * 0.055);
+            g.rotate(-race.player.lateralSpeed * 0.036);
+            const sheet = events?.boosting ? sheets.wheelie : sheets.bike;
+            const tile = viewIndex(angle, sheet.n);
+            g.drawImage(
+              sheet.image,
+              (tile % sheet.cols) * 256,
+              Math.floor(tile / sheet.cols) * 256,
+              256,
+              256,
+              -b / 2,
+              -b * 0.93,
+              b,
+              b,
+            );
+            if (events?.boosting) {
+              g.fillStyle = "#56ffff";
+              for (const side of [-1, 1])
+                g.fillRect(
+                  side * w * 0.081,
+                  -w * 0.18,
+                  w * 0.018,
+                  w * (0.15 + 0.06 * Math.sin(clock * 35)),
+                );
+            }
+            g.restore();
+            return;
+          }
+          if (hero) g.rotate(-race.player.lateralSpeed * 0.009);
+          const lift =
+            name === "auto"
+              ? 0.32
+              : name === "bus"
+                ? 0.215
+                : name === "taxi"
+                  ? 0.23
+                  : 0.5;
+          const bounce = hero
+            ? 0.004 *
+              w *
+              Math.min(race.player.speed / 24, 1) *
+              Math.sin(origin * 1.45)
+            : 0;
+          g.translate(0, ground - (lift * w) / 1.17 + bounce);
+          g.drawImage(
+            image,
+            (index % cols) * 256,
+            Math.floor(index / cols) * 256,
+            256,
+            256,
+            -w / 2,
+            -w / 2,
+            w,
+            w,
+          );
+          if (hero && Math.cos(angle) > 0.8) {
+            const dx = w * 0.36 * Math.sin((index * tau) / n);
+            g.fillStyle = "#f74124";
+            for (const side of [-1, 1]) {
+              g.beginPath();
+              g.arc(dx + side * w * 0.169, w * 0.095, w * 0.012, 0, tau);
+              g.fill();
+            }
+            g.fillStyle = "#191b1b";
+            g.fillRect(dx - w * 0.11, w * 0.135, w * 0.22, w * 0.07);
+            g.fillStyle = "#36cdbb";
+            g.fillRect(dx - w * 0.09, w * 0.145, w * 0.18, w * 0.05);
+            g.fillStyle = "#10272c";
+            g.font = "bold " + w * 0.038 + "px sans-serif";
+            g.textAlign = "center";
+            g.fillText("MH 02 26", dx, w * 0.184);
+            if (events?.drifting) {
+              g.fillStyle = "#cfcbc655";
+              for (let j = 0; j < 9; j++) {
+                const t = mod(clock * 2 + j / 9, 1);
+                g.beginPath();
+                g.arc(
+                  dx +
+                    w * (((j % 2) - 0.5) * 0.37 - race.player.drift * t * 0.13),
+                  w * (0.27 + t * 0.18),
+                  w * t * 0.09,
+                  0,
+                  tau,
+                );
+                g.fill();
+              }
+            }
+            if (events?.boosting) {
+              g.fillStyle = "#ffb95c";
+              for (const side of [-1, 1])
+                g.fillRect(
+                  dx + side * w * 0.09,
+                  w * 0.21,
+                  w * 0.03,
+                  w * (0.07 + 0.02 * Math.sin(clock * 32)),
+                );
+            }
+          }
+          g.restore();
+        };
+        if (hero && v) {
+          transform(g, v, w, ground, drawVehicle);
+          if (v.p.owned.includes("paint")) {
+            g.fillStyle = "#00fce6";
+            g.fillRect(-w * 0.134, ground - w * 0.005, w * 0.268, w * 0.021);
+          }
+          if (v.p.owned.includes("kit")) {
+            g.fillStyle = "#ffc341";
+            for (const j of [-1, 1])
+              g.fillRect(j * w * 0.128, ground - w * 0.13, w * 0.024, w * 0.14);
+          }
+          if (race.finished) {
+            const side = v.vehicle === "bike" ? -0.095 : -0.2;
+            g.save();
+            g.translate(side * w, ground - 0.5 * w);
+            g.rotate(-0.95 + 0.35 * Math.sin(clock * 8));
+            g.lineCap = "round";
+            g.strokeStyle = "#0d344f";
+            g.lineWidth = w * 0.048;
+            g.beginPath();
+            g.moveTo(0, 0);
+            g.lineTo(0, -w * 0.16);
+            g.stroke();
+            g.fillStyle = "#ffc03e";
+            g.beginPath();
+            g.arc(0, -w * 0.18, w * 0.036, 0, Math.PI * 2);
+            g.fill();
+            g.restore();
+          }
+        } else drawVehicle(name);
       }
       g.restore();
     }

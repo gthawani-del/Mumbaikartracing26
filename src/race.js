@@ -1,3 +1,4 @@
+import { moveTraffic, advance } from "./v2.js";
 export const LAPS = 3;
 export const ROAD_HALF_WIDTH = 8;
 export const KART_HALF_WIDTH = 0.7;
@@ -66,6 +67,8 @@ export function tick(race, input, elapsed) {
   const dt = clamp(elapsed, 0, 0.05);
   race.time += dt;
   const player = race.player;
+  const bike = race.v?.vehicle === "bike";
+  if (race.v) moveTraffic(race);
   const previousDistance = player.distance;
   const spinningAtStepStart = player.spinoutTime > 0;
   player.impactCooldown = Math.max(0, player.impactCooldown - dt);
@@ -84,7 +87,12 @@ export function tick(race, input, elapsed) {
   let impactType = null;
   let impactSide = 0;
   let spinoutStarted = false;
-  const registerImpact = (type, speed, side = 0, severeThreshold = Infinity) => {
+  const registerImpact = (
+    type,
+    speed,
+    side = 0,
+    severeThreshold = Infinity,
+  ) => {
     if (player.impactCooldown > 0) return;
     impact = true;
     impactSpeed = speed;
@@ -112,7 +120,10 @@ export function tick(race, input, elapsed) {
     ? 0
     : Number(Boolean(input.left)) - Number(Boolean(input.right));
   const drifting =
-    !spinningAtStepStart && Boolean(input.drift) && steer !== 0 && player.speed > 9;
+    !spinningAtStepStart &&
+    Boolean(input.drift) &&
+    steer !== 0 &&
+    player.speed > 9;
   const boosting =
     !spinningAtStepStart &&
     Boolean(input.boost) &&
@@ -121,26 +132,36 @@ export function tick(race, input, elapsed) {
     !input.brake &&
     player.speed > 4;
 
-  const topSpeed = boosting ? HANDLING.boostTopSpeed : HANDLING.topSpeed;
+  const cruise = (bike ? 38 : 32) * (race.v?.hp === 0 ? 0.72 : 1);
+  const topSpeed = boosting
+    ? cruise + 12 + (race.v?.p.owned.includes("turbo") ? 3 : 0)
+    : cruise;
   if (spinningAtStepStart)
-    player.speed = Math.max(0, player.speed - HANDLING.spinoutDeceleration * dt);
+    player.speed = Math.max(
+      0,
+      player.speed - HANDLING.spinoutDeceleration * dt,
+    );
   else if (input.brake)
     player.speed = Math.max(0, player.speed - HANDLING.brakeDeceleration * dt);
   else if (input.accelerate)
     player.speed = Math.min(
       topSpeed,
       player.speed +
-        (boosting ? HANDLING.boostAcceleration : HANDLING.acceleration) * dt,
+        (boosting ? HANDLING.boostAcceleration : HANDLING.acceleration) *
+          (bike ? 1.32 : 1) *
+          dt,
     );
-  else player.speed = Math.max(0, player.speed - HANDLING.coastDeceleration * dt);
+  else
+    player.speed = Math.max(0, player.speed - HANDLING.coastDeceleration * dt);
 
-  if (!boosting && player.speed > HANDLING.topSpeed)
-    player.speed = Math.max(HANDLING.topSpeed, player.speed - 18 * dt);
+  if (!boosting && player.speed > cruise)
+    player.speed = Math.max(cruise, player.speed - 18 * dt);
 
   const steeringSpeed =
     (drifting ? HANDLING.driftSteeringSpeed : HANDLING.steeringSpeed) *
     clamp(player.speed / 14, 0, 1);
-  const desiredLateralSpeed = steer * steeringSpeed;
+  const desiredLateralSpeed =
+    steer * steeringSpeed * (bike ? 1.32 : 1) * (race.v?.slip ? 0.32 : 1);
   const steeringResponse = spinningAtStepStart
     ? HANDLING.steeringReturnResponse
     : drifting
@@ -174,11 +195,12 @@ export function tick(race, input, elapsed) {
     const previousRivalDistance = rival.distance;
     rival.speed = Math.min(rival.pace, rival.speed + 12 * dt);
     rival.distance += rival.speed * dt;
-    rival.lane = [0, -3.2, 3.2, -3.2, 3.2][i] + Math.sin(race.time * 0.35 + i * 2) * 0.35;
+    rival.lane =
+      [0, -3.2, 3.2, -3.2, 3.2][i] + Math.sin(race.time * 0.35 + i * 2) * 0.35;
 
     const distanceGap = rival.distance - player.distance;
     const laneGap = Math.abs(rival.lane - player.lane);
-    if (Math.abs(distanceGap) < 3.6 && laneGap < 1.55) {
+    if (Math.abs(distanceGap) < 3.6 && laneGap < (bike ? 1.21 : 1.55)) {
       contactSpeedTarget = Math.min(contactSpeedTarget, rival.speed);
       registerImpact(
         "rival",
@@ -188,7 +210,8 @@ export function tick(race, input, elapsed) {
       const previousGap = previousRivalDistance - previousDistance;
       // Keep cars separated throughout contact, so they never pass through
       // each other and then snap apart.
-      if (previousGap >= 0) player.distance = Math.min(player.distance, rival.distance - 3.6);
+      if (previousGap >= 0)
+        player.distance = Math.min(player.distance, rival.distance - 3.6);
       else player.distance = Math.max(player.distance, rival.distance + 3.6);
     }
   }
@@ -197,7 +220,11 @@ export function tick(race, input, elapsed) {
   const firstLap = Math.max(0, Math.floor(previousDistance / race.length));
   let blockedByTraffic = false;
   for (const vehicle of race.traffic) {
-    if (Math.abs(vehicle.lane - player.lane) >= vehicle.halfWidth + KART_HALF_WIDTH) continue;
+    if (
+      Math.abs(vehicle.lane - player.lane) >=
+      vehicle.halfWidth + (bike ? 0.39 : KART_HALF_WIDTH)
+    )
+      continue;
     const clearance = vehicle.halfLength + 1.8;
     for (let lap = firstLap; lap <= firstLap + 1; lap++) {
       const obstacleDistance = vehicle.distance + lap * race.length;
@@ -234,13 +261,21 @@ export function tick(race, input, elapsed) {
     );
   }
 
+  if (race.v)
+    advance(
+      race,
+      previousDistance,
+      { impact, impactType, impactSpeed, drifting },
+      dt,
+    );
   const finishDistance = LAPS * race.length;
   for (const rival of race.rivals) {
     if (rival.finishTime != null) continue;
     if (rival.distance >= finishDistance) {
       const excess = rival.distance - finishDistance;
       rival.distance = finishDistance;
-      rival.finishTime = race.time - Math.min(dt, excess / Math.max(rival.speed, 0.01));
+      rival.finishTime =
+        race.time - Math.min(dt, excess / Math.max(rival.speed, 0.01));
     }
   }
 
@@ -264,11 +299,19 @@ export function tick(race, input, elapsed) {
 
 export function place(race) {
   if (race.finished && race.player.finishTime !== null) {
-    return 1 + race.rivals.filter(
-      (rival) => rival.finishTime != null && rival.finishTime <= race.player.finishTime,
-    ).length;
+    return (
+      1 +
+      race.rivals.filter(
+        (rival) =>
+          rival.finishTime != null &&
+          rival.finishTime <= race.player.finishTime,
+      ).length
+    );
   }
-  return 1 + race.rivals.filter((rival) => rival.distance > race.player.distance).length;
+  return (
+    1 +
+    race.rivals.filter((rival) => rival.distance > race.player.distance).length
+  );
 }
 
 export function formatTime(seconds) {

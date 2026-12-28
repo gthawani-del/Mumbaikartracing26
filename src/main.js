@@ -1,3 +1,5 @@
+import { init, profile, prices, buy, zone, swap, settle } from "./v2.js";
+import { burst, tone, cheer } from "./festival.js";
 import { createCoast } from "./realism.js";
 import {
   ACESFilmicToneMapping,
@@ -588,11 +590,15 @@ async function load() {
     }
     ready = true;
     mode = "menu";
+    if (cpu) {
+      init(race, selected, wallet);
+      garage();
+    }
     $("start").disabled = false;
     $("start").textContent = "Start your engines →";
     $("loading").textContent = "Circuit ready · Keyboard + touch";
     placeKarts();
-    if (new URLSearchParams(location.search).has("race")) start();
+    if (!cpu && new URLSearchParams(location.search).has("race")) start();
   } catch (e) {
     console.error(e);
     $("loading").textContent =
@@ -627,9 +633,99 @@ function showRace(active) {
   $("touch").hidden = !active || !touch;
   $("pause").disabled = !active;
 }
+const wallet = profile();
+let selected = "auto",
+  partyTime = 0;
+function garage() {
+  $("garage").hidden = !cpu;
+  for (const id of ["auto", "bike"]) {
+    $(id).setAttribute("aria-pressed", id === selected);
+    $(id).onclick = () => {
+      selected = id;
+      init(race, id, wallet);
+      garage();
+    };
+  }
+  $("bank").textContent = "Garage  ·  " + wallet.bank + " coins";
+  $("shop").replaceChildren();
+  for (const [id, label] of Object.entries({
+    paint: "Neon underglow",
+    kit: "Gold trim",
+    turbo: "Turbo +3 m/s",
+    horn: "Twin horn",
+  })) {
+    const b = document.createElement("button"),
+      owned = wallet.owned.includes(id);
+    b.textContent = label + " · " + (owned ? "Fitted" : prices[id]);
+    b.disabled = owned || wallet.bank < prices[id];
+    b.onclick = () => {
+      buy(wallet, id);
+      garage();
+    };
+    $("shop").append(b);
+  }
+}
+$("status").onclick = () => {
+  if (sound && audio) {
+    tone(audio, 398, 0.28);
+    if (wallet.owned.includes("horn")) tone(audio, 508, 0.28);
+  }
+};
+function switchRide() {
+  if (mode === "racing" && cpu && swap(race) && audio && sound) {
+    tone(audio, 385, 0.16);
+    tone(audio, 860, 0.25, 0.14);
+  }
+}
+$("swap").onclick = switchRide;
+function setText(id, text) {
+  const node = $(id);
+  if (node.textContent !== String(text)) node.textContent = text;
+}
+function updateStrip() {
+  const v = race.v;
+  if ($("strip").hidden !== (!v || mode !== "racing"))
+    $("strip").hidden = !v || mode !== "racing";
+  if ($("strip").hidden) return;
+  const m = (race.player.distance / race.length) * 720;
+  const gate = zone(race),
+    next = v.items.find((o) => o.kind === "zone" && o.d > race.player.distance);
+  setText(
+    "status",
+    v.vehicle.toUpperCase() +
+      "  ·  " +
+      v.coins +
+      " ◉  ·  " +
+      v.hp +
+      " HP" +
+      (v.shield ? "  ◆" : "") +
+      (v.magnet ? "  M" : "") +
+      (v.double ? "  2×" : ""),
+  );
+  if ($("swap").disabled !== !gate) $("swap").disabled = !gate;
+  setText(
+    "swap",
+    gate
+      ? "⇄ " + (v.vehicle === "auto" ? "BIKE" : "AUTO") + (touch ? "" : "  [T]")
+      : "⇄ " +
+          (next ? Math.ceil(next.d - race.player.distance) + " m" : "FINISH"),
+  );
+  setText(
+    "notice",
+    race.time < v.until
+      ? v.toast
+      : m % 720 > 510 && m % 720 < 600
+        ? "SLALOM  " + v.gate + "/4"
+        : "",
+  );
+}
 function start() {
   if (!ready) return;
   race = newRace(length);
+  if (cpu) init(race, selected, wallet);
+  $("podium").hidden = true;
+  $("party").hidden = true;
+  $("overlay").classList.remove("finish");
   physicsAccumulator = 0;
   mode = "countdown";
   count = 3;
@@ -644,6 +740,7 @@ function start() {
   camera.position.copy(at.p).addScaledVector(at.v, -9);
   camera.position.y += 2.8;
   cameraBase.copy(camera.position);
+  cameraTargetInitialized = false;
   if (audio) audio.resume();
 }
 function pause() {
@@ -674,6 +771,39 @@ function finish() {
     `You finished ${["", "1st", "2nd", "3rd", "4th", "5th", "6th"][place(race)]}.`;
   $("result-detail").textContent =
     `3 laps · ${formatTime(race.time)} · Marine Drive`;
+  if (cpu) {
+    const rank = place(race);
+    settle(race, rank);
+    $("result-detail").textContent +=
+      " · +" +
+      race.v.coins +
+      " coins" +
+      (race.v.record ? " · PERSONAL BEST" : "");
+    const order = [race.player, ...race.rivals].sort(
+      (a, b) =>
+        (a.finishTime ?? Infinity) - (b.finishTime ?? Infinity) ||
+        b.distance - a.distance,
+    );
+    $("podium").replaceChildren(
+      ...[1, 0, 2].map((i) => {
+        const el = document.createElement("span");
+        const rider = order[i];
+        el.textContent =
+          i +
+          1 +
+          " · " +
+          (rider === race.player
+            ? "YOU"
+            : "Auto " + (race.rivals.indexOf(rider) + 1));
+        return el;
+      }),
+    );
+    $("overlay").classList.add("finish");
+    $("podium").hidden = false;
+    $("party").hidden = false;
+    partyTime = clock;
+    if (audio && sound) cheer(audio);
+  }
   $("resume").hidden = true;
   $("pause").disabled = true;
   clearInput();
@@ -689,7 +819,8 @@ $("restart").onclick = start;
 $("resume").onclick = pause;
 $("pause").onclick = pause;
 $("home").onclick = () => {
-  location.href = "/";
+  if (cpu) location.reload();
+  else location.href = "/";
 };
 const keymap = {
   ArrowLeft: "left",
@@ -705,6 +836,11 @@ const keymap = {
   ShiftRight: "boost",
 };
 addEventListener("keydown", (e) => {
+  if (e.code === "KeyT" && !e.repeat) switchRide();
+  if (e.code === "KeyH" && !e.repeat && sound && audio) {
+    tone(audio, 398, 0.28);
+    if (wallet.owned.includes("horn")) tone(audio, 508, 0.28);
+  }
   if (e.code === "Escape" && !e.repeat) pause();
   if (keymap[e.code]) {
     e.preventDefault();
@@ -813,7 +949,9 @@ function frame(now) {
   let physicsEvents = null;
   let impactEvents = null;
   if (mode === "racing") {
-    physicsAccumulator += elapsed;
+    const beforeCoins = race.v?.coins;
+    physicsAccumulator +=
+      elapsed * (cpu && race.player.distance > 3 * length - 12 ? 0.48 : 1);
     while (physicsAccumulator > 0 && !race.finished) {
       const step = Math.min(physicsAccumulator, 0.05);
       const stepEvents = tick(
@@ -841,11 +979,18 @@ function frame(now) {
           (wheel.rotation.x + (kartSpeed * dt) / 0.3) % (Math.PI * 2);
       }
     }
+    if (cpu && race.v.coins > beforeCoins && sound && audio)
+      tone(audio, 1070, 0.14);
     if (race.finished) finish();
   } else {
     physicsAccumulator = 0;
   }
   if (ready) {
+    if (cpu) {
+      updateStrip();
+      if (mode === "finished" && !$("party").hidden)
+        burst($("party"), clock - partyTime);
+    }
     placeKarts();
     if (!cpu) updatePlayerEffects(dt, physicsEvents);
     else {
@@ -856,7 +1001,19 @@ function frame(now) {
       if (physicsEvents?.impact) startImpactBurst(null, physicsEvents);
       impactShakeTime = Math.max(0, impactShakeTime - dt);
     }
-    if (mode === "menu") {
+    if (mode === "menu" && cpu) {
+      const at = locate(0);
+      lookTarget.copy(at.p);
+      lookTarget.y += 1.26;
+      camTarget.copy(at.p).addScaledVector(at.v, -5.7);
+      camTarget.y = 1.56;
+      if (innerWidth > 760) {
+        lookTarget.z += 1.7;
+        camTarget.z -= 1.7;
+      }
+      cameraBase.copy(camTarget);
+      target.copy(lookTarget);
+    } else if (mode === "menu") {
       // Keep the landing view clear; the moving preview camera can pass
       // through the palms and buildings placed along the circuit.
       const at = locate(0);
@@ -887,13 +1044,16 @@ function frame(now) {
       camera.position.z += (Math.random() * 2 - 1) * shake * 0.35;
     }
     camera.lookAt(target);
-    $("speed").textContent = Math.round(race.player.speed * 3.6);
-    $("lap").textContent =
-      `${Math.min(LAPS, Math.floor(race.player.distance / length) + 1)} / 3`;
-    $("position").textContent = `${place(race)} / 6`;
-    $("time").textContent = formatTime(race.time);
+    setText("speed", Math.round(race.player.speed * 3.6));
+    setText(
+      "lap",
+      `${Math.min(LAPS, Math.floor(race.player.distance / length) + 1)} / 3`,
+    );
+    setText("position", `${place(race)} / 6`);
+    setText("time", formatTime(race.time));
     $("boost-fill").style.width = `${race.player.boost * 100}%`;
-    minimap();
+    if (!cpu || Math.floor(clock * 12) !== Math.floor((clock - dt) * 12))
+      minimap();
   } else {
     cameraBase.set(100, 80, 180);
     camera.position.copy(cameraBase);
@@ -908,7 +1068,7 @@ function frame(now) {
       0.1,
     );
     engine.frequency.setTargetAtTime(
-      45 +
+      (race.v?.vehicle === "bike" ? 94 : 45) +
         race.player.speed * 4 +
         (cpu
           ? Math.sin(clock * 36) * 1.2 + (physicsEvents?.boosting ? 14 : 0)
