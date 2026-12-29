@@ -1,0 +1,27 @@
+name: Check Marine Drive pixel parity
+on:
+  push:
+    branches: [dev/rickshaw-visual-check]
+permissions:
+  contents: read
+jobs:
+  compare:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: |
+          npm ci
+          pip install playwright==1.56.0
+          python -m playwright install --only-shell --with-deps chromium
+          for rev in HEAD cf832be8c8f68b6cb97d6624c4d459315187ecd6; do
+            git archive "$rev" src public marine-drive.html | tar -x
+            node --input-type=module -e "import {build} from 'vite'; await build({configFile:false,build:{outDir:'check-$rev',rollupOptions:{input:'marine-drive.html'}}})"
+          done
+          python scripts/check-rickshaw-visual.py
