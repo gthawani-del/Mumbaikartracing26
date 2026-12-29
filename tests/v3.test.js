@@ -17,3 +17,23 @@ test("canopy clears before chassis docks, rider deploys in between", () => {
   assert.equal(pose(1).dock, 1);
   assert.equal(pose(1).rider, 1);
 });
+
+import { orbit, STEPS, VIEWS } from "../src/mechanics.js";
+import { layout } from "../src/atlas.js";
+test("camera returns to chase and all joint and road poses fit the atlas", () => {
+  assert.equal(STEPS + 2 * VIEWS, layout.fold[1] * layout.fold[2]);
+  assert.equal(orbit(0).yaw, 0);
+  assert.equal(orbit(1).yaw, 0);
+  assert.ok(orbit(.55).yaw > Math.PI / 3);
+  for (const key of ["open","fold","rider","dock","axle","steering","fairing"]) {
+    let prev = 0;
+    for(let i=0;i<STEPS;i++) {
+      const t = i/(STEPS-1);
+      const next = pose(t)[key];
+      assert.ok(next >= prev && next <= 1);
+      assert.ok(Math.abs(orbit(phase("auto",DURATION*t)).yaw-orbit(t).yaw)<1e-10);
+      prev = next;
+    }
+    assert.equal(prev, 1);
+  }
+});

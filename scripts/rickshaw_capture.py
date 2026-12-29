@@ -37,7 +37,7 @@ def encode(directory, filename):
     last = -1
     with av.open(filename, "w", options={"movflags": "+faststart"}) as out:
         stream = out.add_stream("libx264", rate=30)
-        stream.options = {"crf": "16", "preset": "veryfast"}
+        stream.options = {"crf": "22", "preset": "veryfast"}
         stream.codec_context.thread_count = 3
         stream.codec_context.time_base = clock
         stream.pix_fmt = "yuv420p"

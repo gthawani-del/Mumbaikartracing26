@@ -38,7 +38,7 @@ with sync_playwright() as p:
     };
     ctx.drawImage=function(...a){
       if(samples.length && this.canvas.parentElement?.id==="game" &&
-        ((a.length===9 && a[0].width===2272 && a[0].height===1080) ||
+        ((a.length===9 && a[0].width===2688 && a[0].height===2704 && a[2]<7*208) ||
          (a.length===5 && a[0].width===320))) samples.at(-1)[1]=1;
       return draw.apply(this,a);
     }""")

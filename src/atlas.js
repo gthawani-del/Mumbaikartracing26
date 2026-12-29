@@ -3,7 +3,7 @@ import { staticCanvas, snapshot } from "./static-surface.js";
 // Measured across every view, leaving at least two pixels for interpolation.
 export const layout = {
   auto: [256, 9, 8, 12, 52, 12, 30],
-  fold: [320, 8, 6, 16, 78, 20, 62],
+  fold: [256, 12, 13, 20, 28, 12, 20],
   bike: [256, 9, 8, 18, 28, 18, 12],
   wheelie: [256, 6, 4, 4, 16, 4, 14],
   taxi: [256, 4, 4, 10, 72, 10, 56],

@@ -1,5 +1,5 @@
 import { deadline, frameDue } from "./pacing.js";
-import { DURATION } from "./mechanics.js";
+import { phase, orbit } from "./mechanics.js";
 import { init, profile, prices, buy, zone, swap, settle } from "./v2.js";
 import { burst, tone, cheer } from "./festival.js";
 import { createCoast } from "./realism.js";
@@ -1059,16 +1059,20 @@ function frame(now) {
       camera.position.z += (Math.random() * 2 - 1) * shake * 0.35;
     }
     if (cpu && race.v?.transition > 0) {
-      const t = 1 - race.v.transition / DURATION;
-      const push = Math.sin(Math.PI * t) ** 2;
+      const { push, yaw } = orbit(phase(race.v.vehicle, race.v.transition));
       const at = locate(race.player.distance, race.player.lane);
-      const distance = Math.min(11.4, 6.3 * Math.max(1, 0.94 / camera.aspect));
-      const close = at.p.clone().addScaledVector(at.v, -distance);
-      close.y = 1.64 + (distance - 6.3) * 0.26;
+      const radius = Math.min(10.4, 5.2 * Math.max(1, .86 / camera.aspect));
+      const close = at.p.clone().addScaledVector(at.v, -radius);
+      close.y += 1.23 + .12 * radius;
       camera.position.lerp(close, push);
-      const focus = at.p.clone();
-      focus.y = 1.3;
-      camera.lookAt(focus.lerp(target, 1 - push));
+      // Rotate the actual chase camera about the vehicle, including its
+      // look direction. This preserves framing while the coastline pans.
+      const axis = new Vector3(0, 1, 0);
+      const pivot = at.p.clone();
+      pivot.y += 1.23;
+      const rotate = p => p.sub(pivot).applyAxisAngle(axis, -yaw).add(pivot);
+      rotate(camera.position);
+      camera.lookAt(rotate(target.clone().lerp(pivot, push)));
     } else camera.lookAt(target);
     setText("speed", Math.round(race.player.speed * 3.6));
     setText(

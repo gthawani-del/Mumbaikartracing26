@@ -7,14 +7,14 @@ if [[ "$WIDTH" == 390 || "$WIDTH" == 844 ]]; then
   height=$((1234-WIDTH))
 fi
 lscpu >evidence/cpu.txt
-versions="v35"
+versions="v4"
 if [[ "$GITHUB_REF_NAME" == dev/rickshaw-cpu-lab ]]; then versions="v32 v33"; fi
 status=0
 for version in $versions; do
   case "$version" in
     v32) sha=cf832be8c8f68b6cb97d6624c4d459315187ecd6 ;;
     v33) sha=c71b1d15a9088dc2750fbbb68a4b33433d303663 ;;
-    v35) sha=$(git rev-parse HEAD) ;;
+    v4) sha=$(git rev-parse HEAD) ;;
   esac
   echo "$version $sha" >>evidence/builds.txt
   git archive "$sha" src public marine-drive.html | tar -x

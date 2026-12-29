@@ -1,6 +1,6 @@
 import { projectionPool } from "./projection.js";
 import { pack, layout } from "./atlas.js";
-import { phase } from "./mechanics.js";
+import { phase, STEPS, VIEWS } from "./mechanics.js";
 import { bay, streets } from "./bay.js";
 import { roadArt } from "./road-art.js";
 // CPU drawing uses the same world coordinates and camera as WebGL.
@@ -94,6 +94,7 @@ export function createCoast(locate, length) {
       (a, b) => area(layout[b]) - area(layout[a]),
     );
     for (const name of names) {
+      if (name === "bike") continue; // Both road poses share the rig sheet.
       const url = "/assets/" + name + "-views.webp";
       let image;
       if (typeof createImageBitmap === "function") {
@@ -347,10 +348,14 @@ export function createCoast(locate, length) {
       );
     });
     objects.sort((a, b) => b.z - a.z);
+    // Keep passing vehicles from covering the rig when the camera moves
+    // into the adjacent lane. Only fade objects between the lens and driver.
+    const subject = v?.transition > 0 && objects.find((obj) => obj.hero);
     for (const { name, x, y, k, z, w, angle, hero, o } of objects) {
       g.save();
       g.translate(x, y);
       g.globalAlpha = Math.min(1, Math.max(0.08, (155 - z) / 105));
+      if (subject && !hero && z < subject.z) g.globalAlpha *= .13;
       if (o) {
         roadArt(g, o, k, clock);
         g.restore();
@@ -398,104 +403,77 @@ export function createCoast(locate, length) {
         }
         const drawVehicle = (vehicle) => {
           g.save();
-          if (hero && vehicle === "bike") {
-            const b = w * 0.76;
-            g.translate(0, ground + w * 0.055);
-            g.rotate(-race.player.lateralSpeed * 0.036);
-            const sheet = events?.boosting ? sheets.wheelie : sheets.bike;
-            const tile = viewIndex(angle, sheet.n);
-            sheet.draw(g, tile, -b / 2, -b * 0.93, b);
-            if (events?.boosting) {
+          if (hero && v) {
+            const bike = vehicle === "bike";
+            const switching = v.transition > 0;
+            const tile = switching
+              ? Math.round((STEPS - 1) * phase(vehicle, v.transition))
+              : STEPS + (bike ? VIEWS : 0) + viewIndex(angle, VIEWS);
+            const size = w * 1.09;
+            const bounce = .004 * w * Math.min(race.player.speed / 24, 1) *
+              Math.sin(origin * 1.45);
+            g.translate(0, ground + bounce);
+            g.rotate(-race.player.lateralSpeed * (bike && !switching ? .036 : .009));
+            if (bike && events?.boosting && !switching) {
               g.fillStyle = "#56ffff";
               for (const side of [-1, 1])
-                g.fillRect(
-                  side * w * 0.081,
-                  -w * 0.18,
-                  w * 0.018,
-                  w * (0.15 + 0.06 * Math.sin(clock * 35)),
-                );
+                g.fillRect(side * w * .081, -w * .18, w * .018,
+                  w * (.15 + .06 * Math.sin(clock * 35)));
+              sheets.wheelie.draw(g, viewIndex(angle, sheets.wheelie.n),
+                -.38*w, -.652*w, .76*w);
+            } else {
+              sheets.fold.draw(g, tile, -size / 2, -.852 * size, size);
+            }
+            if (!bike && !switching && Math.cos(angle) > .8) {
+              const dx = w * .345 * Math.sin(angle);
+              g.translate(0, -.268 * w);
+              g.fillStyle = "#163133";
+              g.font = "bold " + w * .03 + "px sans-serif";
+              g.textAlign = "center";
+              g.fillText("MH 02 26", dx, w * .095);
+              if (events?.drifting) {
+                g.fillStyle = "#cfcbc655";
+                for (let j = 0; j < 9; j++) {
+                  const t = mod(clock * 2 + j / 9, 1);
+                  g.beginPath();
+                  g.arc(
+                    dx +
+                      w * (((j % 2) - 0.5) * 0.37 - race.player.drift * t * 0.13),
+                    w * (0.27 + t * 0.18),
+                    w * t * 0.09,
+                    0,
+                    tau,
+                  );
+                  g.fill();
+                }
+              }
+              if (events?.boosting) {
+                g.fillStyle = "#ffb95c";
+                for (const side of [-1, 1])
+                  g.fillRect(
+                    dx + side * w * 0.09,
+                    w * 0.21,
+                    w * 0.03,
+                    w * (0.07 + 0.02 * Math.sin(clock * 32)),
+                  );
+              }
             }
             g.restore();
             return;
           }
-          if (hero) g.rotate(-race.player.lateralSpeed * 0.009);
-          const lift =
-            name === "auto"
-              ? 0.32
-              : name === "bus"
-                ? 0.215
-                : name === "taxi"
-                  ? 0.23
-                  : 0.5;
-          const bounce = hero
-            ? 0.004 *
-              w *
-              Math.min(race.player.speed / 24, 1) *
-              Math.sin(origin * 1.45)
-            : 0;
-          g.translate(0, ground - (lift * w) / 1.17 + bounce);
+          const lift = name === "auto" ? .32 : name === "bus" ? .215 :
+            name === "taxi" ? .23 : .5;
+          g.translate(0, ground - lift * w / 1.17);
           sheets[name].draw(g, index, -w / 2, -w / 2, w);
-          if (hero && Math.cos(angle) > 0.8) {
-            const dx = w * 0.36 * Math.sin((index * tau) / n);
-            g.fillStyle = "#f74124";
-            for (const side of [-1, 1]) {
-              g.beginPath();
-              g.arc(dx + side * w * 0.169, w * 0.095, w * 0.012, 0, tau);
-              g.fill();
-            }
-            g.fillStyle = "#191b1b";
-            g.fillRect(dx - w * 0.11, w * 0.135, w * 0.22, w * 0.07);
-            g.fillStyle = "#36cdbb";
-            g.fillRect(dx - w * 0.09, w * 0.145, w * 0.18, w * 0.05);
-            g.fillStyle = "#10272c";
-            g.font = "bold " + w * 0.038 + "px sans-serif";
-            g.textAlign = "center";
-            g.fillText("MH 02 26", dx, w * 0.184);
-            if (events?.drifting) {
-              g.fillStyle = "#cfcbc655";
-              for (let j = 0; j < 9; j++) {
-                const t = mod(clock * 2 + j / 9, 1);
-                g.beginPath();
-                g.arc(
-                  dx +
-                    w * (((j % 2) - 0.5) * 0.37 - race.player.drift * t * 0.13),
-                  w * (0.27 + t * 0.18),
-                  w * t * 0.09,
-                  0,
-                  tau,
-                );
-                g.fill();
-              }
-            }
-            if (events?.boosting) {
-              g.fillStyle = "#ffb95c";
-              for (const side of [-1, 1])
-                g.fillRect(
-                  dx + side * w * 0.09,
-                  w * 0.21,
-                  w * 0.03,
-                  w * (0.07 + 0.02 * Math.sin(clock * 32)),
-                );
-            }
-          }
           g.restore();
         };
         if (hero && v) {
-          if (v.transition > 0) {
-            const u = phase(v.vehicle, v.transition),
-              idx = Math.round(47 * u),
-              size = w * 1.466;
-            g.save();
-            g.translate(0, ground - 0.2735 * w);
-            g.rotate(-race.player.lateralSpeed * 0.009);
-            sheets.fold.draw(g, idx, -size / 2, -size / 2, size);
-            g.restore();
-          } else drawVehicle(v.vehicle);
-          if (v.p.owned.includes("paint")) {
+          drawVehicle(v.vehicle);
+          if (!v.transition && v.p.owned.includes("paint")) {
             g.fillStyle = "#00fce6";
             g.fillRect(-w * 0.134, ground - w * 0.005, w * 0.268, w * 0.021);
           }
-          if (v.p.owned.includes("kit")) {
+          if (!v.transition && v.p.owned.includes("kit")) {
             g.fillStyle = "#ffc341";
             for (const j of [-1, 1])
               g.fillRect(j * w * 0.128, ground - w * 0.13, w * 0.024, w * 0.14);
