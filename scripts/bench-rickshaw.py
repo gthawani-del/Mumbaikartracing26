@@ -16,6 +16,9 @@ with sync_playwright() as p:
     video = os.getenv("VIDEO")
     capture = os.getenv("CAPTURE")
     options = dict(viewport=dict(width=width,height=height),has_touch=width<height)
+    mobile = os.getenv("MOBILE") == "1"
+    if mobile:
+        options.update(is_mobile=True, has_touch=True, device_scale_factor=2)
     if video:
         options.update(record_video_dir=os.path.dirname(os.path.abspath(video)),
                        record_video_size=options["viewport"])
@@ -44,12 +47,22 @@ with sync_playwright() as p:
     if capture:
         from rickshaw_capture import Capture
         recorder = Capture(page, capture)
-    page.click("#start")
+    if mobile:
+        assert page.evaluate("matchMedia('(pointer: coarse)').matches && devicePixelRatio===2")
+        page.tap("#start")
+    else:
+        page.click("#start")
     page.wait_for_function("!document.querySelector('#strip').hidden")
-    page.keyboard.down("ArrowUp")
-    page.evaluate("""samples=[]; setInterval(()=>{
-      const b=document.querySelector('#swap');if(!b.disabled && b.offsetWidth)b.click()
-    },100)""")
+    if mobile:
+        page.evaluate("samples=[]")
+        for _ in range(6):
+            page.tap("#swap", timeout=35000)
+            page.wait_for_function("document.querySelector('#swap').disabled")
+    else:
+        page.keyboard.down("ArrowUp")
+        page.evaluate("""samples=[]; setInterval(()=>{
+          const b=document.querySelector('#swap');if(!b.disabled && b.offsetWidth)b.click()
+        },100)""")
     page.evaluate("""() => new Promise((done, fail) => {
         const label = document.querySelector('#overlay-label');
         const observer = new MutationObserver(() => {
@@ -100,9 +113,12 @@ with sync_playwright() as p:
         while end < len(data) and data[end][0] < t+1000:
             end += 1
         counts.append(end-i)
-    print(json.dumps(dict(width=width,recorded=bool(video or capture),raster_threads=os.getenv("RASTER_THREADS"),rolling_min=min(counts),rolling_max=max(counts),
+    print(json.dumps(dict(width=width,mobile=mobile,recorded=bool(video or capture),raster_threads=os.getenv("RASTER_THREADS"),rolling_min=min(counts),rolling_max=max(counts),
                           max_gap_ms=round(max(b[0]-a[0] for a,b in zip(data,data[1:])),2),
                           widths=sorted(set(r[2] for r in data)),callbacks=callbacks,seconds=seconds,switches=switches,
                           average=round(1000*(len(data)-1)/duration,2),
                           duration=duration/1000)))
     assert len(switches)==6
+    assert min(seconds) >= 25 and max(seconds) <= 30
+    assert min(counts) >= 25 and max(counts) <= 30
+    assert min(switches) >= 25 and max(switches) <= 30

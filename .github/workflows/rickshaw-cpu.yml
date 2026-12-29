@@ -1,7 +1,7 @@
 name: Marine Drive CPU benchmark
 on:
   push:
-    branches: [dev/rickshaw-cpu-lab, dev/rickshaw-v3-4, dev/rickshaw-cpu-fix, dev/rickshaw-cpu-stable]
+    branches: [dev/rickshaw-cpu-lab, dev/rickshaw-v3-4, dev/rickshaw-cpu-fix, dev/rickshaw-cpu-stable, dev/rickshaw-v3-5]
     paths: ['src/**', 'scripts/**', '.github/workflows/rickshaw-cpu.yml']
 permissions:
   contents: read
@@ -14,6 +14,11 @@ jobs:
       matrix:
         width: [960, 540]
         mode: [normal, video, normal2, capture]
+        include:
+          - {width: 390, mode: bounded}
+          - {width: 844, mode: bounded}
+          - {width: 390, mode: capture}
+          - {width: 844, mode: capture}
     steps:
       - uses: actions/checkout@v4
         with:

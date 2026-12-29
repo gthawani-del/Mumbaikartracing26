@@ -11,7 +11,16 @@ export const layout = {
   palm: [256, 2, 2, 50, 14, 50, 16],
 };
 
-export function pack(image, [size, cols, rows, x, y, right, bottom]) {
+export function pack(image, spec) {
+  try {
+    return compact(image, spec);
+  } finally {
+    if (image.close) image.close();
+    else image.removeAttribute("src");
+  }
+}
+
+function compact(image, [size, cols, rows, x, y, right, bottom]) {
   const w = size - x - right,
     h = size - y - bottom;
   const canvas = staticCanvas(w * cols, h * rows);
@@ -30,9 +39,8 @@ export function pack(image, [size, cols, rows, x, y, right, bottom]) {
         h,
       );
   // Flush deferred draws before releasing the full-size decoder buffer.
+  ctx.getImageData(0, 0, 1, 1);
   const source = snapshot(canvas);
-  if (source === canvas) ctx.getImageData(0, 0, 1, 1);
-  image.close?.();
   return {
     n: cols * rows,
     draw(g, index, left, top, width) {

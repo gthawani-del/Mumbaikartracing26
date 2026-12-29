@@ -1,7 +1,7 @@
 name: Check Marine Drive pixel parity
 on:
   push:
-    branches: [dev/rickshaw-visual-check]
+    branches: [dev/rickshaw-visual-check, dev/rickshaw-v3-5]
 permissions:
   contents: read
 jobs:

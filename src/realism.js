@@ -21,9 +21,8 @@ export function createCoast(locate, length) {
     alpha: false,
     willReadFrequently: true,
   });
-  const sky = bay(),
-    street = streets(),
-    sheets = {};
+  let sky, street;
+  const sheets = {};
   // Fine aggregate and salt staining, generated once and tiled over the road.
   const tile = document.createElement("canvas");
   tile.width = tile.height = 512;
@@ -89,7 +88,12 @@ export function createCoast(locate, length) {
   }
   async function load() {
     // Decode and compact one sheet at a time before the countdown.
-    for (const name of Object.keys(layout)) {
+    // Decode the biggest sources before allocating the skyline and streets.
+    const area = ([size, cols, rows]) => size * size * cols * rows;
+    const names = Object.keys(layout).sort(
+      (a, b) => area(layout[b]) - area(layout[a]),
+    );
+    for (const name of names) {
       const url = "/assets/" + name + "-views.webp";
       let image;
       if (typeof createImageBitmap === "function") {
@@ -102,7 +106,11 @@ export function createCoast(locate, length) {
         await image.decode();
       }
       sheets[name] = pack(image, layout[name]);
+      // Let the browser dispose of decoder buffers before the next allocation.
+      await new Promise((resolve) => setTimeout(resolve, 0));
     }
+    sky = bay();
+    street = streets();
   }
   function render(camera, race, events, clock) {
     if (g.isContextLost?.()) return;
