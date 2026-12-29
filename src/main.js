@@ -692,6 +692,8 @@ function updateStrip() {
   if ($("strip").hidden !== (!v || mode !== "racing"))
     $("strip").hidden = !v || mode !== "racing";
   if ($("strip").hidden) return;
+  // The status and pickup banner otherwise cover the helmet in landscape.
+  $("strip").classList.toggle("orbit", v.transition > 0);
   const m = (race.player.distance / race.length) * 720;
   const gate = zone(race),
     next = v.items.find((o) => o.kind === "zone" && o.d > race.player.distance);
@@ -1061,7 +1063,7 @@ function frame(now) {
     if (cpu && race.v?.transition > 0) {
       const { push, yaw } = orbit(phase(race.v.vehicle, race.v.transition));
       const at = locate(race.player.distance, race.player.lane);
-      const radius = Math.min(10.4, 5.2 * Math.max(1, .86 / camera.aspect));
+      const radius = Math.min(10.4, Math.max(5.95, 4.6 / camera.aspect));
       const close = at.p.clone().addScaledVector(at.v, -radius);
       close.y += 1.23 + .12 * radius;
       camera.position.lerp(close, push);
@@ -1069,7 +1071,7 @@ function frame(now) {
       // look direction. This preserves framing while the coastline pans.
       const axis = new Vector3(0, 1, 0);
       const pivot = at.p.clone();
-      pivot.y += 1.23;
+      pivot.y += 1.51;
       const rotate = p => p.sub(pivot).applyAxisAngle(axis, -yaw).add(pivot);
       rotate(camera.position);
       camera.lookAt(rotate(target.clone().lerp(pivot, push)));

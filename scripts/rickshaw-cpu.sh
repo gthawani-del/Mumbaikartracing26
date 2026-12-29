@@ -33,6 +33,7 @@ for version in $versions; do
   if "${runner[@]}" python scripts/bench-rickshaw.py "$WIDTH" "$height" >"evidence/$version.json"; then
     cat "evidence/$version.json"
   else
+    cat "evidence/$version.json"
     echo "Failed $version"
     status=1
   fi

@@ -627,3 +627,8 @@ h2 {
   font-variant-numeric: tabular-nums;
   contain: layout style;
 }
+
+#strip.orbit {
+  visibility: hidden;
+  pointer-events: none;
+}

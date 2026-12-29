@@ -110,6 +110,16 @@ export function createCoast(locate, length) {
       // Let the browser dispose of decoder buffers before the next allocation.
       await new Promise((resolve) => setTimeout(resolve, 0));
     }
+    // Prepare the first scaled blits outside the timed race, including the
+    // side-on poses that are never drawn in the menu.
+    const warm = document.createElement("canvas");
+    warm.width = warm.height = 320;
+    const ctx = warm.getContext("2d", { willReadFrequently: true });
+    for (let i = 0; i < STEPS; i++) {
+      sheets.fold.draw(ctx, i, 0, 0, 320);
+      if ((i+1) % 12 === 0) ctx.getImageData(0, 0, 1, 1);
+    }
+    warm.width = warm.height = 0;
     sky = bay();
     street = streets();
   }
@@ -374,8 +384,8 @@ export function createCoast(locate, length) {
           g.beginPath();
           g.ellipse(
             0.035 * w,
-            ground + w * (name === "auto" ? 0.05 : 0),
-            w * ((name === "palm" ? 0.19 : 0.32) - j * 0.035),
+            ground + w * (hero ? -.005 : name === "auto" ? 0.05 : 0),
+            w * ((hero && v?.transition ? .39 : name === "palm" ? .19 : .32) - j * .035),
             w * (0.057 - j * 0.009),
             -0.06,
             0,
@@ -422,7 +432,7 @@ export function createCoast(locate, length) {
               sheets.wheelie.draw(g, viewIndex(angle, sheets.wheelie.n),
                 -.38*w, -.652*w, .76*w);
             } else {
-              sheets.fold.draw(g, tile, -size / 2, -.852 * size, size);
+              sheets.fold.draw(g, tile, -size / 2, -.844 * size, size);
             }
             if (!bike && !switching && Math.cos(angle) > .8) {
               const dx = w * .345 * Math.sin(angle);
