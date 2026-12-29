@@ -1,15 +1,7 @@
+import { staticCanvas, snapshot } from "./static-surface.js";
 // Cache the coastline, Art Deco blocks and light fittings once per race page.
 function surface(w, h) {
-  const canvas =
-    typeof OffscreenCanvas === "function"
-      ? new OffscreenCanvas(w, h)
-      : document.createElement("canvas");
-  canvas.width = w;
-  canvas.height = h;
-  return canvas.getContext("2d", { willReadFrequently: true });
-}
-function freeze(canvas) {
-  return canvas.transferToImageBitmap?.() ?? canvas;
+  return staticCanvas(w, h).getContext("2d", { willReadFrequently: true });
 }
 function box(c, color, x, y, w, h) {
   c.fillStyle = color;
@@ -142,7 +134,7 @@ export function bay() {
     box(g, "#322e34", x + 7, y - 11, 1, 11);
     box(g, "#fff3cc", x + 3, y - 2, 4, 2);
   }
-  return freeze(g.canvas);
+  return snapshot(g.canvas);
 }
 
 function apartments(n) {
@@ -261,7 +253,7 @@ function apartments(n) {
         );
     }
   }
-  return freeze(out.canvas);
+  return snapshot(out.canvas);
 }
 function lamp() {
   const c = surface(160, 384);
@@ -280,7 +272,7 @@ function lamp() {
   box(c, "#978671", 81, 89, 2, 290);
   box(c, "#2b3135", 72, 334, 16, 50);
   for (let y = 346; y < 381; y += 12) box(c, "#e8aa4d", 72, y, 16, 6);
-  return freeze(c.canvas);
+  return snapshot(c.canvas);
 }
 function board(n) {
   const c = surface(420, 200);
@@ -299,7 +291,7 @@ function board(n) {
   );
   c.font = "bold 61px sans-serif";
   c.fillText("↑", 342, 147);
-  return freeze(c.canvas);
+  return snapshot(c.canvas);
 }
 export function streets() {
   const walk = surface(420, 116);
@@ -348,7 +340,7 @@ export function streets() {
       );
     }
   }
-  const pedestrians = freeze(walk.canvas),
+  const pedestrians = snapshot(walk.canvas),
     lights = lamp(),
     homes = Array.from({ length: 6 }, (_, i) => apartments(i)),
     boards = [0, 1, 2, 3].map(board);

@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { deadline, frameDue } from "../src/pacing.js";
+import { deadline, frameDue, rollingLimit } from "../src/pacing.js";
 
 test("30 Hz holds through small callback jitter", () => {
   let due = 0,
@@ -42,4 +42,25 @@ test("fast displays space recovery frames and discard old work on resume", () =>
   assert.equal(frameDue(116, 80, 100), true);
   assert.equal(frameDue(120, 150, 95), false);
   assert.equal(deadline(500, 100), 500 + 1000 / 30);
+});
+
+test("recovery cannot push more than 30 draws into a trailing second", () => {
+  for (const hz of [60, 90, 120, 144]) {
+    const limit = rollingLimit();
+    let due = 0,
+      previous = 0;
+    const draws = [];
+    for (let i = 0; i < 10 * hz; i++) {
+      const now = (i * 1000) / hz;
+      if (now >= 1450 && now < 1550) continue;
+      if (!frameDue(now, due, previous) || !limit(now)) continue;
+      draws.push(now);
+      previous = now;
+      due = deadline(now, due);
+    }
+    for (let i = 30; i < draws.length; i++) {
+      assert.ok(draws[i] - draws[i - 30] >= 1000);
+      assert.ok(draws[i] - draws[i - 25] <= 1000);
+    }
+  }
 });

@@ -62,6 +62,9 @@ with sync_playwright() as p:
         observer.observe(label, {childList:true, characterData:true, subtree:true});
     })""")
     data, refresh = page.evaluate("[samples,refresh]")
+    if os.getenv("TIMINGS"):
+        with open(os.environ["TIMINGS"],"w",encoding="utf-8") as fp:
+            json.dump(dict(draws=data,refresh=refresh),fp)
     if video or capture:
         page.wait_for_timeout(1800)
     if capture:
@@ -97,7 +100,7 @@ with sync_playwright() as p:
         while end < len(data) and data[end][0] < t+1000:
             end += 1
         counts.append(end-i)
-    print(json.dumps(dict(width=width,recorded=bool(video or capture),raster_threads=os.getenv("RASTER_THREADS"),rolling_min=min(counts),
+    print(json.dumps(dict(width=width,recorded=bool(video or capture),raster_threads=os.getenv("RASTER_THREADS"),rolling_min=min(counts),rolling_max=max(counts),
                           max_gap_ms=round(max(b[0]-a[0] for a,b in zip(data,data[1:])),2),
                           widths=sorted(set(r[2] for r in data)),callbacks=callbacks,seconds=seconds,switches=switches,
                           average=round(1000*(len(data)-1)/duration,2),

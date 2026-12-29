@@ -44,3 +44,19 @@ test("every pose retains its original centre and pixel scale", () => {
     delete globalThis.document;
   }
 });
+
+test("transferred sheets release staging storage without resizing the bitmap", async () => {
+  const { snapshot } = await import("../src/static-surface.js");
+  const canvas = {
+    width: 800,
+    height: 600,
+    transferToImageBitmap() {
+      return { width: this.width, height: this.height };
+    },
+  };
+  assert.deepEqual(snapshot(canvas), { width: 800, height: 600 });
+  assert.equal(canvas.width * canvas.height, 0);
+  const fallback = { width: 800, height: 600 };
+  assert.equal(snapshot(fallback), fallback);
+  assert.equal(fallback.width, 800);
+});

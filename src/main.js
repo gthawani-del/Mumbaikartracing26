@@ -1,4 +1,4 @@
-import { deadline, frameDue } from "./pacing.js";
+import { deadline, frameDue, rollingLimit } from "./pacing.js";
 import { DURATION } from "./mechanics.js";
 import { init, profile, prices, buy, zone, swap, settle } from "./v2.js";
 import { burst, tone, cheer } from "./festival.js";
@@ -936,6 +936,7 @@ let cameraTargetInitialized = false;
 let physicsAccumulator = 0;
 let last = performance.now();
 let nextFrame = 0;
+const admitFrame = rollingLimit();
 document.addEventListener("visibilitychange", () => {
   if (!cpu) return;
   last = performance.now();
@@ -945,7 +946,8 @@ function frame(now) {
   requestAnimationFrame(frame);
   // Keep simulation time independent of the CPU drawing budget.
   if (cpu) {
-    if (document.hidden || !frameDue(now, nextFrame, last)) return;
+    if (document.hidden || !frameDue(now, nextFrame, last) || !admitFrame(now))
+      return;
     nextFrame = deadline(now, nextFrame);
   }
   const elapsed = Math.max(0, (now - last) / 1000);

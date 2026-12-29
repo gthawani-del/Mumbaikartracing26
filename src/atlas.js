@@ -1,3 +1,4 @@
+import { staticCanvas, snapshot } from "./static-surface.js";
 // Native tile size, columns, rows, transparent insets (left, top, right, bottom).
 // Measured across every view, leaving at least two pixels for interpolation.
 export const layout = {
@@ -13,12 +14,7 @@ export const layout = {
 export function pack(image, [size, cols, rows, x, y, right, bottom]) {
   const w = size - x - right,
     h = size - y - bottom;
-  const canvas =
-    typeof OffscreenCanvas === "function"
-      ? new OffscreenCanvas(w * cols, h * rows)
-      : document.createElement("canvas");
-  canvas.width = w * cols;
-  canvas.height = h * rows;
+  const canvas = staticCanvas(w * cols, h * rows);
   const ctx = canvas.getContext("2d", { willReadFrequently: true });
   for (let i = 0; i < rows; i++)
     for (let j = 0; j < cols; j++)
@@ -34,7 +30,7 @@ export function pack(image, [size, cols, rows, x, y, right, bottom]) {
         h,
       );
   // Flush deferred draws before releasing the full-size decoder buffer.
-  const source = canvas.transferToImageBitmap?.() ?? canvas;
+  const source = snapshot(canvas);
   if (source === canvas) ctx.getImageData(0, 0, 1, 1);
   image.close?.();
   return {

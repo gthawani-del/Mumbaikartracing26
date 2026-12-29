@@ -16,6 +16,7 @@ for version in $versions; do
   git archive "$sha" src public marine-drive.html | tar -x
   node --input-type=module -e "import {build} from 'vite'; await build({configFile:false,build:{rollupOptions:{input:'marine-drive.html'}}})"
   unset RASTER_THREADS VIDEO CAPTURE
+  export TIMINGS="evidence/$version-timings.json"
   case "$MODE" in
     video) export VIDEO="evidence/$version.webm" ;;
     normal2) export RASTER_THREADS=2 ;;
