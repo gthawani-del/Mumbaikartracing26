@@ -1,0 +1,42 @@
+name: Concurrent Marine Drive touch races
+on:
+  push:
+    branches: [dev/rickshaw-v3-5-shared]
+permissions:
+  contents: read
+jobs:
+  concurrent:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: |
+          npm ci
+          npm run build
+          pip install playwright==1.56.0
+          python -m playwright install --with-deps --only-shell chromium
+      - name: Run two browsers sharing the same four CPUs and 1 GiB without swap
+        run: |
+          mkdir evidence
+          sudo systemd-run --scope --quiet -p MemoryMax=1G -p MemorySwapMax=0 -- sudo -u "$USER" env "PATH=$PATH" MOBILE=1 RASTER_THREADS=2 bash -c '
+            set -eu
+            group=/sys/fs/cgroup$(cut -d: -f3 /proc/self/cgroup)
+            cat "$group/memory.max" "$group/memory.swap.max"
+            python scripts/bench-rickshaw.py 390 844 >evidence/portrait.json &
+            portrait=$!
+            python scripts/bench-rickshaw.py 844 390 >evidence/landscape.json &
+            landscape=$!
+            status=0
+            wait "$portrait" || status=1
+            wait "$landscape" || status=1
+            cat evidence/*.json "$group/memory.peak" "$group/memory.events"
+            exit "$status"
+          '

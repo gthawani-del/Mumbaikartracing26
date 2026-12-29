@@ -1,0 +1,45 @@
+name: Export timestamped Marine Drive replays
+on:
+  push:
+    branches: [dev/rickshaw-v3-5-shared]
+    paths: ['.github/workflows/rickshaw-replays.yml']
+permissions:
+  actions: read
+  contents: read
+jobs:
+  export:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    strategy:
+      fail-fast: false
+      matrix:
+        width: [390, 844]
+        version: [v35]
+    steps:
+      - if: matrix.version == 'v35'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          for i in {1..75}; do
+            if gh api repos/${{ github.repository }}/actions/runs/52420540747/artifacts --jq '.artifacts[].name' | grep -qx 'race-${{ matrix.width }}-capture'; then exit 0; fi
+            sleep 5
+          done
+          exit 1
+      - uses: actions/download-artifact@v4
+        with:
+          run-id: ${{ matrix.version == 'v35' && '52420540747' || '52417631644' }}
+          name: race-${{ matrix.width }}-capture
+          github-token: ${{ github.token }}
+      - run: |
+          command -v ffmpeg || (sudo apt-get update -qq && sudo apt-get install -y ffmpeg)
+          mkdir replays
+          src="${{ matrix.version }}.mp4"
+          ffprobe -v error -show_entries stream=width,height,duration,nb_frames -of csv "$src"
+          ffmpeg -nostdin -loglevel error -i "$src" -fps_mode passthrough -enc_time_base 1/90000 -c:v libx264 -threads 3 -preset veryfast -crf 23 -pix_fmt yuv420p -movflags +faststart "replays/$src"
+          ffprobe -v error -show_entries stream=width,height,duration,nb_frames -of csv "replays/$src"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: replay-${{ matrix.width }}-${{ matrix.version }}
+          path: replays/
+          retention-days: 7
+          compression-level: 0
