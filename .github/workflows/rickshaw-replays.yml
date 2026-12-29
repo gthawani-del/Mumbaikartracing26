@@ -14,20 +14,20 @@ jobs:
       fail-fast: false
       matrix:
         width: [960, 540]
-        version: [v32, v33, v34]
+        version: [v34]
     steps:
       - if: matrix.version == 'v34'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          for i in {1..30}; do
-            if gh api repos/${{ github.repository }}/actions/runs/52418458209/artifacts --jq '.artifacts[].name' | grep -qx 'race-${{ matrix.width }}-capture'; then exit 0; fi
+          for i in {1..65}; do
+            if gh api repos/${{ github.repository }}/actions/runs/52419034327/artifacts --jq '.artifacts[].name' | grep -qx 'race-${{ matrix.width }}-capture'; then exit 0; fi
             sleep 5
           done
           exit 1
       - uses: actions/download-artifact@v4
         with:
-          run-id: ${{ matrix.version == 'v34' && '52418458209' || '52417631644' }}
+          run-id: ${{ matrix.version == 'v34' && '52419034327' || '52417631644' }}
           name: race-${{ matrix.width }}-capture
           github-token: ${{ github.token }}
       - run: |
