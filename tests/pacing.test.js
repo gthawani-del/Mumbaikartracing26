@@ -43,3 +43,23 @@ test("fast displays space recovery frames and discard old work on resume", () =>
   assert.equal(frameDue(120, 150, 95), false);
   assert.equal(deadline(500, 100), 500 + 1000 / 30);
 });
+
+test("race pacing stays inside the band at common display rates including a short stall", () => {
+  for (const hz of [60, 90, 120, 144]) {
+    const draws = [];
+    let due = 0,
+      last = 0;
+    for (let i = 0; i < hz * 10; i++) {
+      const t = (i * 1000) / hz;
+      if (t >= 2400 && t < 2500) continue;
+      if (!frameDue(t, due, last)) continue;
+      draws.push(t);
+      due = deadline(t, due, 29);
+      last = t;
+    }
+    for (let i = 30; i < draws.length; i++) {
+      assert.ok(draws[i] - draws[i - 30] >= 1000 - 1e-6, hz + " Hz over cap");
+      assert.ok(draws[i] - draws[i - 25] < 1000, hz + " Hz below floor");
+    }
+  }
+});

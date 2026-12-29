@@ -946,7 +946,7 @@ function frame(now) {
   // Keep simulation time independent of the CPU drawing budget.
   if (cpu) {
     if (document.hidden || !frameDue(now, nextFrame, last)) return;
-    nextFrame = deadline(now, nextFrame);
+    nextFrame = deadline(now, nextFrame, mode === "racing" ? 29 : 30);
   }
   const elapsed = Math.max(0, (now - last) / 1000);
   const dt = Math.min(elapsed, 0.05);

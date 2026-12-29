@@ -1,7 +1,7 @@
 name: Marine Drive CPU benchmark
 on:
   push:
-    branches: [dev/rickshaw-cpu-lab, dev/rickshaw-v3-4, dev/rickshaw-cpu-fix]
+    branches: [dev/rickshaw-cpu-lab, dev/rickshaw-v3-4, dev/rickshaw-cpu-fix, dev/rickshaw-cpu-stable]
     paths: ['src/**', 'scripts/**', '.github/workflows/rickshaw-cpu.yml']
 permissions:
   contents: read
