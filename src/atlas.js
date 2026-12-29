@@ -13,7 +13,10 @@ export const layout = {
 export function pack(image, [size, cols, rows, x, y, right, bottom]) {
   const w = size - x - right,
     h = size - y - bottom;
-  const canvas = document.createElement("canvas");
+  const canvas =
+    typeof OffscreenCanvas === "function"
+      ? new OffscreenCanvas(w * cols, h * rows)
+      : document.createElement("canvas");
   canvas.width = w * cols;
   canvas.height = h * rows;
   const ctx = canvas.getContext("2d", { willReadFrequently: true });
@@ -31,14 +34,15 @@ export function pack(image, [size, cols, rows, x, y, right, bottom]) {
         h,
       );
   // Flush deferred draws before releasing the full-size decoder buffer.
-  ctx.getImageData(0, 0, 1, 1);
+  const source = canvas.transferToImageBitmap?.() ?? canvas;
+  if (source === canvas) ctx.getImageData(0, 0, 1, 1);
   image.close?.();
   return {
     n: cols * rows,
     draw(g, index, left, top, width) {
       const k = width / size;
       g.drawImage(
-        canvas,
+        source,
         (index % cols) * w,
         Math.floor(index / cols) * h,
         w,

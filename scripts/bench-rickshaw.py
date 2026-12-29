@@ -8,6 +8,8 @@ server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), handler)
 threading.Thread(target=server.serve_forever, daemon=True).start()
 with sync_playwright() as p:
     args = ["--disable-gpu"]
+    if os.getenv("SINGLE_PROCESS") == "1":
+        args.extend(["--single-process", "--no-zygote", "--disable-software-rasterizer"])
     if os.getenv("RASTER_THREADS"):
         args.append("--num-raster-threads=" + str(int(os.environ["RASTER_THREADS"])))
     browser = p.chromium.launch(executable_path=os.getenv("CHROME"), args=args)

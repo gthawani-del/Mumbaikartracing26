@@ -1,7 +1,13 @@
-// Keep the original 30 Hz phase through brief stalls. Recover at most one
-// frame per display refresh, and discard the backlog after a long pause.
+const period = 1000 / 30;
+
+// Keep phase through short stalls. Each refresh still draws at most once,
+// using the current simulation state, never a replay of a missed frame.
 export function deadline(now, due) {
-  const period = 1000 / 30;
-  if (now - due > 3 * period) return now + period;
-  return Math.max(due + period, now + period / 2);
+  if (!due || now - due > 250) return now + period;
+  return Math.max(due + period, now - 3 * period);
+}
+
+export function frameDue(now, due, previous) {
+  // A fast display may offer several callbacks during one recovery step.
+  return now + 2 >= due && (!due || now - previous >= period / 2 - 2);
 }

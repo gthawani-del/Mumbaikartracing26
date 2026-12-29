@@ -1,4 +1,4 @@
-import { deadline } from "./pacing.js";
+import { deadline, frameDue } from "./pacing.js";
 import { DURATION } from "./mechanics.js";
 import { init, profile, prices, buy, zone, swap, settle } from "./v2.js";
 import { burst, tone, cheer } from "./festival.js";
@@ -137,7 +137,8 @@ function locate(distance, lane = 0) {
   const t = (((distance / length) % 1) + 1) % 1,
     p = curve.getPointAt(t),
     v = curve.getTangentAt(t);
-  p.add(new Vector3(v.z, 0, -v.x).multiplyScalar(lane));
+  p.x += v.z * lane;
+  p.z -= v.x * lane;
   return { p, v, angle: Math.atan2(v.x, v.z) };
 }
 function normalize(root, size) {
@@ -900,15 +901,19 @@ $("sound").onclick = () => {
   $("sound").textContent = sound ? "Sound on" : "Sound off";
 };
 const mini = $("minimap").getContext("2d"),
-  mapPoints = route.map((p) => [90 + p[0] * 0.48, 90 + p[2] * 0.48]);
+  mapPath = new Path2D();
+route.forEach(([x, , z], i) => {
+  const u = 90 + x * 0.48,
+    v = 90 + z * 0.48;
+  if (i) mapPath.lineTo(u, v);
+  else mapPath.moveTo(u, v);
+});
+mapPath.closePath();
 function minimap() {
   mini.clearRect(0, 0, 180, 180);
   mini.strokeStyle = "#cadad8";
   mini.lineWidth = 4;
-  mini.beginPath();
-  mapPoints.forEach(([x, y], i) => (i ? mini.lineTo(x, y) : mini.moveTo(x, y)));
-  mini.closePath();
-  mini.stroke();
+  mini.stroke(mapPath);
   [...race.rivals, race.player].forEach((r, i) => {
     const p = locate(r.distance).p;
     mini.beginPath();
@@ -940,7 +945,7 @@ function frame(now) {
   requestAnimationFrame(frame);
   // Keep simulation time independent of the CPU drawing budget.
   if (cpu) {
-    if (document.hidden || now + 2 < nextFrame) return;
+    if (document.hidden || !frameDue(now, nextFrame, last)) return;
     nextFrame = deadline(now, nextFrame);
   }
   const elapsed = Math.max(0, (now - last) / 1000);
