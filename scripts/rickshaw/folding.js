@@ -43,6 +43,11 @@ export function buildRig() {
     }
     return p;
   }
+  const plate=box(root,ink,0,.718,-1.083,.43,.158,.038);
+  box(plate,white,0,0,-.019,.396,.124,.015);
+  joints.push(({open:o,fold:f})=>{
+    plate.position.set(0,.718+.025*f,-1.083+.168*o);
+  });
   const front=wheel(0,1.02,.16);
   oval(root,ink,0,.55,0,.23,.32,.42);
   oval(root,red,0,.865,.22,.255,.214,.37);
@@ -104,18 +109,19 @@ export function buildRig() {
     // arms. Parallel links keep each stack level as it lowers to the tail.
     const rail=group(root);
     for(let i=0;i<8;i++) {
-      const slat=box(rail,i%2?yellow:amber,0,0,0,.58,.046,.242,.022);
+      const slat=box(rail,yellow,0,0,0,.597,.076,.246,.038);
+      box(slat,amber,.269*s,-.021,0,.055,.092,.238,.025);
       joints.push(({open:o})=>slat.position.set(-s*.013*i*o,
         .011*Math.cos(i*.82)+i*.023*o,(-.81+i*.213)*(1-o)));
     }
     const main=rod(root,ink,.035),hydraulic=rod(root,silver,.022);
     const window=group(root);
-    box(window,ink,0,0,0,.574,.572,.062,.03);
-    box(window,yellow,0,0,-.023,.563,.548,.052,.025);
-    box(window,visor,-s*.09,.015,-.048,.372,.338,.031,.015);
+    box(window,ink,0,0,0,.574,.67,.094,.046);
+    box(window,yellow,0,0,-.023,.575,.664,.112,.051);
+    box(window,visor,-s*.09,.015,-.084,.372,.338,.041,.02);
     const pod=group(root);
     box(pod,ink,0,0,0,.574,.554,.245,.05);
-    box(pod,yellow,0,.22,-.107,.568,.049,.066);
+    box(pod,yellow,0,.24,-.107,.568,.049,.066);
     box(pod,red,s*.225,.012,-.13,.063,.174,.026);
     for(let j=0;j<4;j++)box(pod,silver,-.08*s,.06-j*.044,-.123,.218,.011,.012);
     const skirt=group(root),nose=group(root);
@@ -130,20 +136,31 @@ export function buildRig() {
     box(nose,yellow,0,0,0,.49,.542,.148,.055);
     box(nose,visor,0,.49,0,.468,.524,.042,.02);
     box(nose,ink,0,.756,0,.49,.042,.06);
-    const stay=rod(root,silver,.03);
+    const stay=rod(root,silver,.03), brace=rod(root,ink,.046),
+      latch=rod(root,amber,.026),strut=rod(root,silver,.027);
+    box(pod,silver,0,-.255,-.12,.56,.03,.048);
+    box(pod,red,s*.225,.12,-.127,.063,.045,.023);
+    box(pod,amber,s*.225,.176,-.127,.063,.047,.023);
+    box(nose,white,0,.02,.089,.208,.12,.044,.022);
+    box(nose,ink,0,-.18,.078,.38,.046,.027);
+    for(let i=0;i<3;i++)box(nose,amber,s*.24,-.09+i*.06,0,.022,.023,.124);
     joints.push(({open:o,fold:f,dock:d,fairing:q})=>{
-      rail.position.set(s*(.286+.12*o-.22*d),1.936+.082*o-1.026*f,-.03-.73*o);
+      rail.position.set(s*(.286+.12*o-.235*d),1.943+.093*o-1.026*f,-.068-.711*o);
       rail.rotation.z=-s*1.48*d;
       const base=V(s*(.51-.32*d),.834,-.82);
       const top=rail.position.clone().add(V(.22*s,0,0).applyQuaternion(rail.quaternion));
       main(base,top);hydraulic(base.clone().add(V(0,-.05,.255)),top);
-      window.position.set(s*(.287+.31*o-.32*d),1.552-.704*f,-.938+.32*d);
+      window.position.set(s*(.287+.31*o-.32*d),1.578-.704*f,-.938+.32*d);
       window.rotation.y=s*1.57*o;window.rotation.x=-1.48*f;
-      pod.position.set(s*(.287+.255*o-.293*d),.951-.206*d,-.935+.35*d);
+      pod.position.set(s*(.287+.255*o-.33*d),.951-.206*d,-.935+.35*d);
       pod.rotation.y=s*1.57*o;pod.rotation.z=s*1.38*d;
       skirt.position.set(s*(.506-.27*d),.601+.115*d,-.79+.31*d);
-      nose.position.set(s*(.244+.28*o-.33*q),1.043-.28*q,.784-.42*q);
-      nose.rotation.y=-s*1.48*o;nose.rotation.z=-s*1.49*q;
+      nose.position.set(s*(.244+.28*o-.318*q),1.043-.34*q,.784-.368*q);
+      nose.rotation.order="ZXY";
+      nose.rotation.y=-s*1.54*o;nose.rotation.x=-1.47*q;
+      brace(V(.155*s,.691,-.537),pod.position);
+      latch(pod.position,window.position);
+      strut(pod.position,skirt.position);
       stay(V(.15*s,.588,.24),nose.position);
     });
   }
