@@ -1,0 +1,28 @@
+name: Bake V4 rig on CPU
+on:
+  push:
+    branches: [dev/rickshaw-v4-rig, dev/rickshaw-v4-rig2]
+permissions:
+  contents: read
+jobs:
+  rig:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: |
+          npm ci
+          pip install playwright==1.56.0 pillow
+          python -m playwright install --only-shell --with-deps chromium
+          python scripts/rickshaw/bake_folding.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: rig
+          path: |
+            joints.jpg
+            public/assets/fold-views.webp

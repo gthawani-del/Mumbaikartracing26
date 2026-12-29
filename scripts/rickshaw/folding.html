@@ -1,34 +1,30 @@
 <script type="importmap">
-  {
-    "imports": {
-      "three": "/node_modules/three/build/three.module.js",
-      "three/addons/": "/node_modules/three/examples/jsm/"
-    }
-  }
+{"imports":{"three":"/node_modules/three/build/three.module.js","three/addons/":"/node_modules/three/examples/jsm/"}}
 </script>
 <script type="module">
-  import * as T from "three";
-  import { buildRig } from "./folding.js";
-  const r = new T.WebGLRenderer({
-    alpha: true,
-    antialias: true,
-    preserveDrawingBuffer: true,
-  });
-  r.setSize(448, 448);
-  r.toneMapping = T.ACESFilmicToneMapping;
-  r.toneMappingExposure = 1.23;
-  const scene = new T.Scene(),
-    sun = new T.DirectionalLight(0xffd5a0, 2.9);
-  sun.position.set(-4, 5, -3);
-  scene.add(sun, new T.HemisphereLight(0xe4f2ff, 0xe1b9a0, 1.85));
-  const c = new T.PerspectiveCamera(36, 1, 0.01, 100);
-  c.position.set(0, 0.32, -2.65);
-  c.lookAt(0, 0, 0);
-  const rig = await buildRig("/public/assets/auto.glb");
-  scene.add(rig.root);
-  window.draw = (t) => {
-    rig.frame(t);
-    r.render(scene, c);
-    return r.domElement.toDataURL("image/png").split(",")[1];
-  };
+import * as T from 'three';
+import {buildRig} from './folding.js';
+import {orbit,STEPS,VIEWS} from '../../src/mechanics.js';
+const r=new T.WebGLRenderer({alpha:true,antialias:true,preserveDrawingBuffer:true});
+r.setSize(448,448);
+r.toneMapping=T.ACESFilmicToneMapping;
+r.toneMappingExposure=1.08;
+const scene=new T.Scene(), sun=new T.DirectionalLight(0xffd5a0,3.1);
+sun.position.set(-4,5,-3);
+const rim=new T.DirectionalLight(0xcce9ff,2);
+rim.position.set(3,3,2);
+const rig=buildRig();
+scene.add(rig.root,sun,rim,new T.HemisphereLight(0xe4f2ff,0xe1b9a0,1.72));
+const c=new T.PerspectiveCamera(34,1,.01,100);
+window.count=STEPS+2*VIEWS;
+window.draw=i=>{
+  const t=i<STEPS?i/(STEPS-1):Number(i>=STEPS+VIEWS);
+  const {push,yaw}=orbit(t);
+  const a=i<STEPS?yaw:(i-STEPS)*2*Math.PI/VIEWS;
+  rig.frame(t);
+  c.position.set(5.9*Math.sin(a),2.22-.48*push,-5.9*Math.cos(a));
+  c.lookAt(0,1.02,0);
+  r.render(scene,c);
+  return r.domElement.toDataURL("image/png").split(",")[1];
+};
 </script>

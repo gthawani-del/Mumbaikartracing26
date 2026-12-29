@@ -1,162 +1,151 @@
 import * as T from "three";
-import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
-import { motorcycle } from "./bike.js";
+import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
 import { pose } from "../../src/mechanics.js";
 
-// Separate the existing one-piece GLB at the centre seam, waist and axles.
-export async function buildRig(source) {
-  const root = new T.Group(),
-    bike = motorcycle(T);
-  root.add(bike);
-  const auto = (await new GLTFLoader().loadAsync(source)).scene.children[0];
-  const geometry = auto.geometry.clone().rotateY(Math.PI / 2);
-  geometry.scale(0.526, 0.526, 0.526);
-  // Intersect faces with joint planes instead of leaving a serrated edge.
-  const index = geometry.index.array;
-  const groups = new Map();
-  function cut(poly, axis, sign, offset = 0) {
-    const out = [];
-    for (let i = 0; i < poly.length; i++) {
-      const v = poly[i],
-        w = poly[(i + 1) % poly.length];
-      const a = (v[axis] - offset) * sign,
-        b = (w[axis] - offset) * sign;
-      if (a >= 0) out.push(v);
-      if (a * b < 0) out.push(v.map((c, j) => c + ((w[j] - c) * a) / (a - b)));
-    }
-    return out;
+// Positive Z is forward. Dimensions in metres. All joints use absolute poses
+// so seeking backwards never accumulates transform errors.
+export function buildRig() {
+  const root = new T.Group(), joints = [];
+  const mat = (color, metalness=.18, roughness=.38) =>
+    new T.MeshStandardMaterial({color, metalness, roughness});
+  const yellow=mat(0xffaa04), amber=mat(0xf07b03), ink=mat(0x121620),
+    tyre=mat(0x0d0e12,0,.94), silver=mat(0x9cabbc,.56), blue=mat(0x053c68),
+    red=mat(0xcb2411), visor=mat(0x102d43,.48,.13), white=mat(0xffefae);
+  red.emissive.setHex(0x630403);
+  const V=(...p)=>new T.Vector3(...p);
+  function put(parent, obj, x,y,z) {
+    parent.add(obj);obj.position.set(x,y,z);return obj;
   }
-  const { position, normal, uv } = geometry.attributes;
-  const verts = Array.from({ length: position.count }, (_, i) => [
-    position.getX(i),
-    position.getY(i),
-    position.getZ(i),
-    normal.getX(i),
-    normal.getY(i),
-    normal.getZ(i),
-    uv.getX(i),
-    uv.getY(i),
-  ]);
-  for (const side of [-1, 1])
-    for (const [layer, low, high] of [
-      ["hood", 0.018, 1],
-      ["sill", -0.145, 0.018],
-      ["wheel", -1, -0.145],
-    ]) {
-      const data = [];
-      for (let i = 0; i < index.length; i += 3) {
-        const tri = [verts[index[i]], verts[index[i + 1]], verts[index[i + 2]]];
-        const poly = cut(cut(cut(tri, 0, side), 1, 1, low), 1, -1, high);
-        for (let j = 1; j < poly.length - 1; j++)
-          data.push(...poly[0], ...poly[j], ...poly[j + 1]);
-      }
-      const geo = new T.BufferGeometry(),
-        buffer = new T.InterleavedBuffer(new Float32Array(data), 8);
-      for (const [name, n, offset] of [
-        ["position", 3, 0],
-        ["normal", 3, 3],
-        ["uv", 2, 6],
-      ])
-        geo.setAttribute(
-          name,
-          new T.InterleavedBufferAttribute(buffer, n, offset),
-        );
-      groups.set(layer + side, { layer, side, geo });
-    }
-  const material = auto.material.clone();
-  material.metalness = 0.05;
-  material.roughness = 0.64;
-  material.side = T.DoubleSide;
-  for (const p of groups.values()) {
-    const geo = p.geo;
-    p.hinge = new T.Group();
-    const piece = new T.Mesh(geo, material);
-    p.anchor = new T.Vector3(
-      p.side * 0.133,
-      p.layer === "hood" ? 0.018 : p.layer === "wheel" ? -0.22 : -0.09,
-      0,
-    );
-    piece.position.copy(p.anchor).negate();
-    p.hinge.add(piece);
-    root.add(p.hinge);
+  const group=(parent,x=0,y=0,z=0)=>put(parent,new T.Group(),x,y,z);
+  const box=(p,m,x,y,z,w,h,d,r=.014)=>put(p,new T.Mesh(
+    new RoundedBoxGeometry(w,h,d,2,r),m),x,y,z);
+  function oval(p,m,x,y,z,w,h,d) {
+    const o=put(p,new T.Mesh(new T.SphereGeometry(1,24,14),m),x,y,z);
+    o.scale.set(w,h,d);return o;
   }
-  const rods = [];
-  for (const side of [-1, 1])
-    for (const y of [-0.13, 0.012])
-      for (const z of [-0.33, 0.06]) {
-        const link = new T.Mesh(
-          new T.CylinderGeometry(0.014, 0.014, 1, 12),
-          new T.MeshStandardMaterial({ color: 0xa0acb9, metalness: 0.36 }),
-        );
-        const hub = new T.Mesh(
-          new T.CylinderGeometry(0.033, 0.033, 0.056, 12),
-          new T.MeshStandardMaterial({ color: 0xff9e15 }),
-        );
-        hub.rotation.x = Math.PI / 2;
-        root.add(link, hub);
-        rods.push({ side, hub, link, y, z });
-      }
-  const axis = new T.Vector3(0, 1, 0);
-  return {
-    root,
-    frame(t) {
-      const { open, fold, rider, dock, axle, turn } = pose(t),
-        spread = open * (1 - dock);
-      root.rotation.y = 0.56 * turn;
-      bike.visible = rider > 0;
-      bike.scale.setScalar(0.435 * 0.76);
-      bike.position.set(
-        0,
-        -0.32 + 0.316 - 0.17 * (1 - rider),
-        0.17 * (1 - rider),
-      );
-      for (const part of bike.children) {
-        if (part.userData.home === undefined)
-          part.userData.home = part.position.y;
-        const high = part.userData.home > 0.01;
-        if (high) part.position.y = part.userData.home - (1 - rider) * 0.63;
-        part.visible = !high || rider > 0.015;
-      }
-      for (const { hinge: h, side: s, anchor, layer } of groups.values()) {
-        h.position.copy(anchor);
-        h.visible = dock < 1;
-        if (layer === "hood") {
-          h.rotation.z = -s * (open * 1.13 + fold * 1.85);
-          h.rotation.x = fold * 0.74;
-          h.position.x = s * (0.133 + 0.24 * spread - 0.115 * dock);
-          h.position.y += 0.105 * spread - 0.083 * fold;
-          h.position.z = 0.08 * fold;
-          h.scale.set(
-            1 - 0.9 * dock,
-            1 - 0.83 * dock,
-            1 - 0.55 * fold - 0.38 * dock,
-          );
-        } else if (layer === "sill") {
-          h.rotation.z = s * fold * 1.3;
-          h.position.x += s * (0.19 * spread - 0.125 * dock);
-          h.position.y += 0.106 * fold;
-          h.scale.set(1 - 0.9 * dock, 1 - 0.76 * dock, 1 - 0.88 * dock);
-        } else {
-          h.position.x += s * (0.108 * spread - 0.128 * axle);
-          h.position.y += 0.103 * axle;
-          h.rotation.z = s * axle * 1.56;
-          h.scale.set(1 - 0.88 * dock, 1 - 0.86 * dock, 1 - 0.92 * axle);
-        }
-      }
-      for (const { link, hub, side: s, y, z } of rods) {
-        const from = new T.Vector3(s * 0.056, y - 0.034, z);
-        const to = new T.Vector3(
-          s * (0.115 + (y > 0 ? 0.27 : 0.18) * spread),
-          y + 0.087 * spread,
-          z + 0.09 * fold,
-        );
-        hub.position.copy(to);
-        link.position.copy(from).lerp(to, 0.5);
-        const dir = to.sub(from);
-        link.scale.y = dir.length();
-        link.quaternion.setFromUnitVectors(axis, dir.normalize());
-        link.visible = hub.visible = spread > 0.03;
-      }
-    },
-  };
+  function rod(p,m,r,a,b) {
+    const o=put(p,new T.Mesh(new T.CylinderGeometry(r,r,1,16),m),0,0,0);
+    function connect(u,v) {
+      const dir=v.clone().sub(u);
+      o.scale.y=dir.length();o.position.lerpVectors(u,v,.5);
+      o.quaternion.setFromUnitVectors(V(0,1,0),dir.normalize());
+    }
+    if(a)connect(V(...a),V(...b));
+    return connect;
+  }
+  function wheel(x,z,width) {
+    const p=group(root,x,.33,z);
+    for(const [r,w,m] of [[.33,width,tyre],[.23,width+.005,silver],[.202,width+.009,ink],[.093,width+.03,yellow]])
+      rod(p,m,r,[-w/2,0,0],[w/2,0,0]);
+    for(let i=0;i<10;i++){
+      const a=i*Math.PI/5;
+      box(p,silver,0,.14*Math.cos(a),.14*Math.sin(a),width+.014,.125,.018).rotation.x=a;
+    }
+    return p;
+  }
+  const front=wheel(0,1.02,.16);
+  oval(root,ink,0,.55,0,.23,.32,.42);
+  oval(root,red,0,.865,.22,.255,.214,.37);
+  oval(root,ink,0,.887,-.295,.24,.11,.41);
+  box(root,red,0,.88,-.78,.31,.12,.33,.055);
+  box(root,white,0,.759,-.9,.21,.095,.024);
+  const neck=group(root,0,1.07,.47);
+  oval(neck,blue,0,0,.07,.23,.2,.19);
+  oval(neck,white,0,0,.213,.14,.086,.054);
+  const body=group(root);
+  oval(body,blue,0,.255,0,.26,.385,.186);
+  oval(body,ink,0,.226,-.122,.201,.28,.102);
+  for(let j=0;j<3;j++)box(body,yellow,0,.33-j*.05,-.221,.26,.018,.018);
+  oval(body,ink,0,.546,0,.115,.115,.124);
+  const helmet=group(body,0,.738,0);
+  oval(helmet,yellow,0,0,0,.188,.207,.201);
+  oval(helmet,ink,0,0,0,.046,.21,.204);
+  oval(helmet,visor,0,0,.088,.19,.1,.164);
+  joints.push(({rider:r,steering:h,axle:a})=>{
+    front.position.z=1.02-.26*a;
+    neck.position.set(0,1.015+.085*h,.62-.19*h);
+    body.position.set(0,.99+.065*Math.sin(Math.PI*r),.028-.293*r);
+    body.rotation.x=.345*r;helmet.rotation.x=-.26*r;
+  });
+
+  for(const s of [-1,1]) {
+    // Two tyre halves meet flush at the centre, carried by sliding swing arms.
+    const rear=wheel(.51*s,-.82,.109), fork=rod(root,yellow,.039),
+      swing=rod(root,silver,.047), piston=rod(root,ink,.062);
+    const grip=group(neck);
+    rod(grip,ink,.033,[-.115,0,0],[.115,0,0]);
+    rod(grip,silver,.014,[0,0,0],[.109*s,.18,.06]);
+    oval(grip,ink,.109*s,.18,.06,.093,.056,.036);
+    const bar=rod(neck,silver,.025),arm=rod(root,blue,.086),
+      sleeve=rod(root,ink,.072),thigh=rod(root,blue,.11),shin=rod(root,ink,.081),
+      glove=oval(root,ink,0,0,0,.082,.078,.087),
+      boot=oval(root,ink,0,0,0,.093,.079,.172);
+    oval(body,yellow,.222*s,.433,0,.102,.101,.115);
+    const elbow=oval(root,blue,0,0,0,.094,.095,.094);
+    joints.push(({axle:a,steering:h,rider:r})=>{
+      rear.position.set(s*(.51-.455*a),.33,-.82+.06*a);
+      const hub=rear.position.clone();hub.x+=.055*s;
+      swing(V(.125*s,.48,.095),hub);
+      piston(V(.117*s,.8,-.53),hub);
+      fork(V(.112*s,.33,front.position.z),V(.112*s,neck.position.y,neck.position.z));
+      grip.position.set(s*(.21+.165*h),0,-.06*h);
+      bar(V(0,0,0),grip.position);
+      glove.position.copy(grip.position).add(neck.position);
+      elbow.position.set(s*(.3+.082*r),1.17-.045*r,.25-.39*r);
+      arm(V(.222*s,.433,0).applyQuaternion(body.quaternion).add(body.position),elbow.position);
+      sleeve(elbow.position,glove.position);
+      const knee=V(s*(.18+.06*r),.69+.065*r,.39-.25*r);
+      boot.position.set(.25*s,.37+.1*r,.388-.54*r);
+      thigh(body.position.clone().add(V(.12*s,0,0)),knee);
+      shin(knee,boot.position);
+    });
+
+    // Rigid overlapping roof leaves telescope rearward on two cantilever
+    // arms. Parallel links keep each stack level as it lowers to the tail.
+    const rail=group(root);
+    for(let i=0;i<8;i++) {
+      const slat=box(rail,i%2?yellow:amber,0,0,0,.58,.046,.242,.022);
+      joints.push(({open:o})=>slat.position.set(-s*.013*i*o,
+        .011*Math.cos(i*.82)+i*.023*o,(-.81+i*.213)*(1-o)));
+    }
+    const main=rod(root,ink,.035),hydraulic=rod(root,silver,.022);
+    const window=group(root);
+    box(window,ink,0,0,0,.574,.572,.062,.03);
+    box(window,yellow,0,0,-.023,.563,.548,.052,.025);
+    box(window,visor,-s*.09,.015,-.048,.372,.338,.031,.015);
+    const pod=group(root);
+    box(pod,ink,0,0,0,.574,.554,.245,.05);
+    box(pod,yellow,0,.22,-.107,.568,.049,.066);
+    box(pod,red,s*.225,.012,-.13,.063,.174,.026);
+    for(let j=0;j<4;j++)box(pod,silver,-.08*s,.06-j*.044,-.123,.218,.011,.012);
+    const skirt=group(root),nose=group(root);
+    for(let i=0;i<6;i++){
+      const plate=box(skirt,i===5?yellow:ink,0,0,0,.112,.263,.348,.03);
+      const trim=box(skirt,yellow,0,.091,0,.117,.029,.34);
+      joints.push(({dock:d})=>{
+        plate.position.set(-s*i*.022*d,0,i*.3*(1-d));
+        trim.position.set(plate.position.x,.091,plate.position.z);
+      });
+    }
+    box(nose,yellow,0,0,0,.49,.542,.148,.055);
+    box(nose,visor,0,.49,0,.468,.524,.042,.02);
+    box(nose,ink,0,.756,0,.49,.042,.06);
+    const stay=rod(root,silver,.03);
+    joints.push(({open:o,fold:f,dock:d,fairing:q})=>{
+      rail.position.set(s*(.286+.12*o-.22*d),1.936+.082*o-1.026*f,-.03-.73*o);
+      rail.rotation.z=-s*1.48*d;
+      const base=V(s*(.51-.32*d),.834,-.82);
+      const top=rail.position.clone().add(V(.22*s,0,0).applyQuaternion(rail.quaternion));
+      main(base,top);hydraulic(base.clone().add(V(0,-.05,.255)),top);
+      window.position.set(s*(.287+.31*o-.32*d),1.552-.704*f,-.938+.32*d);
+      window.rotation.y=s*1.57*o;window.rotation.x=-1.48*f;
+      pod.position.set(s*(.287+.255*o-.293*d),.951-.206*d,-.935+.35*d);
+      pod.rotation.y=s*1.57*o;pod.rotation.z=s*1.38*d;
+      skirt.position.set(s*(.506-.27*d),.601+.115*d,-.79+.31*d);
+      nose.position.set(s*(.244+.28*o-.33*q),1.043-.28*q,.784-.42*q);
+      nose.rotation.y=-s*1.48*o;nose.rotation.z=-s*1.49*q;
+      stay(V(.15*s,.588,.24),nose.position);
+    });
+  }
+  return {root, frame(t) {const state=pose(t);for(const apply of joints)apply(state);}};
 }
