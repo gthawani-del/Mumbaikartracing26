@@ -1,3 +1,4 @@
+import { promenade, offshore } from "./promenade.js";
 import { projectionPool } from "./projection.js";
 import { pack, layout } from "./atlas.js";
 import { phase, STEPS, VIEWS } from "./mechanics.js";
@@ -21,7 +22,7 @@ export function createCoast(locate, length) {
     alpha: false,
     willReadFrequently: true,
   });
-  let sky, street;
+  let sky, street, waterfront;
   const sheets = {};
   // Fine aggregate and salt staining, generated once and tiled over the road.
   const tile = document.createElement("canvas");
@@ -68,6 +69,20 @@ export function createCoast(locate, length) {
     add("walk" + (i % 6), d, -13.1, 1.8);
     if (i % 3 === 0) add("walk" + ((i + 1) % 6), d + 0.64, -14.1, 1.8);
   }
+  for (let i=0;i<8;i++) {
+    const stop=(i+.45)*length/8;
+    for (const side of [-1,1]) {
+      add("stop",stop,side*11.8,3.18);
+      add("walk"+i%6,stop+2,side*10.4,1.8);
+      add("walk"+(i+3)%6,stop-1.4,side*10.1,1.8);
+    }
+    const stall=(i+.81)*length/8;
+    add("cart"+i%3,stall,i%2?10.9:-11.8,2.79);
+    add("walk"+(i+1)%6,stall+2,i%2?10:-10,1.8);
+  }
+  add("cinema",length*.165,18.5,11.43);
+  // Keep the concrete breakers behind the seawall.
+  for(let i=0;i<144;i++) add("rocks",i*length/144,-16.9,1.4);
   const sections = Array.from({ length: 288 }, (_, i) =>
     locate((i * length) / 288),
   );
@@ -122,6 +137,7 @@ export function createCoast(locate, length) {
     warm.width = warm.height = 0;
     sky = bay();
     street = streets();
+    waterfront = promenade();
   }
   function render(camera, race, events, clock) {
     if (g.isContextLost?.()) return;
@@ -151,6 +167,7 @@ export function createCoast(locate, length) {
     for (let x = left - span; x < width; x += span)
       if (x + span > 0)
         g.drawImage(sky, x, horizon - f * 0.785, span, f * 0.98125 + 1);
+    offshore(g,left,span,horizon,f,clock);
     for (let i = 0; i < (scale <= 0.8 ? 28 : 90); i++) {
       const y = horizon + (((i * 47) % 137) * height) / 1000;
       g.fillStyle = i % 3 ? "#fec99838" : "#34425257";
@@ -343,6 +360,11 @@ export function createCoast(locate, length) {
       if (Math.abs(relativeDistance(o.d, origin, length)) < 150)
         item(o.name, o.p, o.size, o.angle);
     }
+    for(let i=0;i<22;i++) {
+      const d = mod((i+.28)*length/22 + clock*(2.3+i%4*.36),length);
+      if(Math.abs(relativeDistance(d,origin,length))>95) continue;
+      item("run"+i%4,locate(d,-9.95-(i%2)*.84).p,1.89,0);
+    }
     race.traffic.forEach((r, i) => {
       const a = locate(r.distance, r.lane);
       item(i % 3 ? "taxi" : "bus", a.p, i % 3 ? 4.2 : 8, a.angle);
@@ -372,7 +394,7 @@ export function createCoast(locate, length) {
         continue;
       }
       const ground = w / 2.34;
-      if (street(g, name, k, ground)) {
+      if (street(g, name, k, ground) || waterfront(g,name,k,ground,clock)) {
         g.restore();
         continue;
       }

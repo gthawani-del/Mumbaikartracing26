@@ -1,3 +1,4 @@
+import { route } from "./promenade.js";
 import { DURATION } from "./mechanics.js";
 export const prices = { paint: 15, horn: 20, kit: 35, turbo: 50 };
 export function profile() {
@@ -109,8 +110,7 @@ export function swap(r) {
 }
 export function moveTraffic(r) {
   r.traffic.forEach((car, i) => {
-    if (i % 3 === 0)
-      car.lane = (i % 2 ? 1 : -1) * (5.35 + 1.3 * Math.sin(r.time * 0.66 + i));
+    Object.assign(car,route(r.time,i,r.length));
   });
   for (const o of r.v.items)
     if (o.kind === "tyre") o.lane = 4 * Math.sin(r.time * 1.3);

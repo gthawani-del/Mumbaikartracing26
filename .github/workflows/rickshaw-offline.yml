@@ -1,7 +1,7 @@
 name: V4 standalone race check
 on:
   push:
-    branches: [dev/rickshaw-v4-offline, dev/rickshaw-v4-phase1]
+    branches: [dev/rickshaw-v4-offline, dev/rickshaw-v4-phase1, dev/rickshaw-v4-phase2]
 permissions:
   contents: read
 jobs:
